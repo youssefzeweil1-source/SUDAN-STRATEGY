@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة ويب 3D - قفز وعوائق ونقاط</title>
+  <title>لعبة ويب 3D - مؤثرات صوتية مدمجة</title>
   <style>
     body {
       margin: 0;
       overflow: hidden;
-      background-color: #111;
+      background-color: #7cc6fe;
       color: #fff;
       touch-action: none;
       font-family: system-ui, -apple-system, sans-serif;
@@ -28,26 +28,55 @@
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hud-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
     }
     .hud-pill {
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 6px 14px;
+      padding: 6px 13px;
       border-radius: 999px;
       font-size: 13px;
       white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+    #sound-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 700;
+    }
+    #sound-btn.muted {
+      background: rgba(127, 29, 29, 0.75);
+      border-color: rgba(252, 165, 165, 0.65);
+      color: #fecaca;
     }
     #score-pill {
-      background: rgba(16, 185, 129, 0.25);
-      border-color: rgba(52, 211, 153, 0.65);
-      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.28);
+      border-color: rgba(52, 211, 153, 0.7);
+      color: #d1fae5;
       font-weight: 700;
+    }
+    #timer-pill {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: rgba(147, 197, 253, 0.7);
+      color: #dbeafe;
+      font-weight: 700;
+    }
+    #timer-pill.urgent {
+      background: rgba(239, 68, 68, 0.45);
+      border-color: rgba(252, 165, 165, 0.9);
+      color: #fee2e2;
     }
 
     #error-box {
       position: fixed;
-      top: 58px;
+      top: 62px;
       right: 14px;
       left: 14px;
       z-index: 25;
@@ -58,6 +87,53 @@
       font-size: 13px;
       display: none;
       white-space: pre-wrap;
+    }
+
+    /* نافذة الفوز أو انتهاء الوقت */
+    #game-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(10, 15, 28, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(4px);
+    }
+    #overlay-card {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 24px 28px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+    #overlay-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+    #overlay-desc {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+    #restart-btn {
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    #restart-btn:active {
+      background: #0284c7;
     }
 
     /* منطقة تدوير الكاميرا في الجانب الأيمن */
@@ -87,8 +163,8 @@
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
-      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.55);
       box-sizing: border-box;
     }
     #joystick-knob {
@@ -96,7 +172,7 @@
       width: 58px;
       height: 58px;
       border-radius: 50%;
-      background: rgba(0, 210, 255, 0.85);
+      background: rgba(14, 165, 233, 0.9);
       border: 2px solid #ffffff;
       left: 50%;
       top: 50%;
@@ -117,17 +193,17 @@
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 210, 255, 0.28);
-      border: 2px solid rgba(255, 255, 255, 0.75);
+      background: rgba(14, 165, 233, 0.42);
+      border: 2px solid rgba(255, 255, 255, 0.85);
       color: #fff;
       font-size: 16px;
       font-weight: 700;
       user-select: none;
       touch-action: none;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     }
     #jump-btn:active {
-      background: rgba(0, 210, 255, 0.65);
+      background: rgba(14, 165, 233, 0.78);
       transform: scale(0.95);
     }
 
@@ -138,8 +214,8 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 15;
-      background: rgba(0, 0, 0, 0.65);
-      color: #ddd;
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
       padding: 6px 14px;
       border-radius: 8px;
       font-size: 13px;
@@ -151,11 +227,26 @@
 <body>
 
   <div id="top-bar">
-    <div id="device-badge" class="hud-pill">جاري تحديد الجهاز...</div>
-    <div id="score-pill" class="hud-pill">النقاط: 0</div>
+    <div class="hud-group">
+      <div id="device-badge" class="hud-pill">جاري تحديد الجهاز...</div>
+      <button id="sound-btn" class="hud-pill" type="button">الصوت: مفعل</button>
+    </div>
+    <div class="hud-group">
+      <div id="score-pill" class="hud-pill">النقاط: 0 / 15</div>
+      <div id="timer-pill" class="hud-pill">الوقت: 60s</div>
+    </div>
   </div>
 
   <div id="error-box"></div>
+
+  <div id="game-overlay">
+    <div id="overlay-card">
+      <h2 id="overlay-title">انتهت الجولة</h2>
+      <p id="overlay-desc"></p>
+      <button id="restart-btn" type="button">إعادة اللعب</button>
+    </div>
+  </div>
+
   <div id="camera-zone"></div>
 
   <div id="joystick-zone" aria-label="عصا التحكم">
@@ -170,13 +261,116 @@
 
   <script type="module">
     const badgeEl = document.getElementById('device-badge');
+    const soundBtn = document.getElementById('sound-btn');
     const scoreEl = document.getElementById('score-pill');
+    const timerEl = document.getElementById('timer-pill');
     const errorBox = document.getElementById('error-box');
+    const overlayEl = document.getElementById('game-overlay');
+    const overlayTitleEl = document.getElementById('overlay-title');
+    const overlayDescEl = document.getElementById('overlay-desc');
+    const restartBtn = document.getElementById('restart-btn');
     const joystickZone = document.getElementById('joystick-zone');
     const joystickKnob = document.getElementById('joystick-knob');
     const jumpBtn = document.getElementById('jump-btn');
     const cameraZone = document.getElementById('camera-zone');
     const desktopHint = document.getElementById('desktop-hint');
+
+    // نظام المؤثرات الصوتية المدمج (Web Audio API بدون ملفات خارجية)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudioContext() {
+      if (!AudioCtx || !soundEnabled) return null;
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone({ freqStart, freqEnd, duration, type = 'sine', volume = 0.16, delay = 0 }) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const startTime = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, startTime);
+      if (freqEnd !== undefined) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startTime + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playJumpSound() {
+      playTone({
+        freqStart: 230,
+        freqEnd: 540,
+        duration: 0.16,
+        type: 'sine',
+        volume: 0.15
+      });
+    }
+
+    function playCoinSound() {
+      playTone({
+        freqStart: 660,
+        freqEnd: 880,
+        duration: 0.09,
+        type: 'triangle',
+        volume: 0.16,
+        delay: 0
+      });
+      playTone({
+        freqStart: 990,
+        freqEnd: 1320,
+        duration: 0.13,
+        type: 'triangle',
+        volume: 0.15,
+        delay: 0.07
+      });
+    }
+
+    function playWinSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        playTone({
+          freqStart: freq,
+          freqEnd: freq * 1.02,
+          duration: 0.18,
+          type: 'triangle',
+          volume: 0.18,
+          delay: idx * 0.11
+        });
+      });
+    }
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        soundBtn.textContent = 'الصوت: مفعل';
+        soundBtn.classList.remove('muted');
+        ensureAudioContext();
+        playTone({ freqStart: 520, freqEnd: 740, duration: 0.08, type: 'sine', volume: 0.12 });
+      } else {
+        soundBtn.textContent = 'الصوت: مكتوم';
+        soundBtn.classList.add('muted');
+      }
+    });
 
     function showError(msg) {
       errorBox.style.display = 'block';
@@ -235,8 +429,11 @@
       throw err;
     }
 
+    // 1. المشهد والسماء والضباب
+    const skyColor = new THREE.Color(0x7cc6fe);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1a1a2e);
+    scene.background = skyColor;
+    scene.fog = new THREE.FogExp2(0x7cc6fe, 0.016);
 
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 
@@ -251,45 +448,71 @@
 
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, deviceType === 'tablet' ? 1.75 : 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
     badgeEl.textContent = `الجهاز: ${deviceLabel} | جاهز`;
 
     const clock = new THREE.Clock();
 
-    // الإضاءة
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    dirLight.position.set(8, 15, 10);
-    scene.add(dirLight);
+    // 2. تحسين الإضاءة والظلال
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.9);
+    hemiLight.position.set(0, 30, 0);
+    scene.add(hemiLight);
 
-    // الأرضية وحدود المرحلة
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+    sunLight.position.set(14, 22, 12);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 65;
+    const d = 26;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.5, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+    );
+    sunMesh.position.set(35, 38, -45);
+    scene.add(sunMesh);
+
+    // 3. الأرضية والعوائق
     const arenaHalfSize = 24;
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(arenaHalfSize * 2, arenaHalfSize * 2),
-      new THREE.MeshStandardMaterial({ color: 0x2a2a40 })
+      new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85, metalness: 0.05 })
     );
     floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(arenaHalfSize * 2, arenaHalfSize * 2, 0x4e4e7a, 0x333355);
+    const grid = new THREE.GridHelper(arenaHalfSize * 2, arenaHalfSize * 2, 0x65a30d, 0x3f6212);
+    grid.position.y = 0.01;
     scene.add(grid);
 
-    // العوائق والمنصات مع بيانات التصادم
     const obstacles = [];
     const obstacleSpecs = [
-      { x: 0, z: -6, w: 4, h: 1.1, d: 4, color: 0x4b6584 },
-      { x: 6, z: -2, w: 2.5, h: 2.8, d: 2.5, color: 0xeb3b5a },
-      { x: -7, z: 3, w: 3, h: 1.0, d: 3, color: 0x20bf6b },
-      { x: 4, z: 7, w: 5, h: 1.2, d: 2, color: 0xf7b731 },
-      { x: -5, z: -9, w: 2.5, h: 3.0, d: 2.5, color: 0x8854d0 }
+      { x: 0, z: -6, w: 4, h: 1.1, d: 4, color: 0x475569 },
+      { x: 6, z: -2, w: 2.5, h: 2.8, d: 2.5, color: 0xe11d48 },
+      { x: -7, z: 3, w: 3, h: 1.0, d: 3, color: 0x0d9488 },
+      { x: 4, z: 7, w: 5, h: 1.2, d: 2, color: 0xd97706 },
+      { x: -5, z: -9, w: 2.5, h: 3.0, d: 2.5, color: 0x7c3aed }
     ];
 
     obstacleSpecs.forEach((spec) => {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(spec.w, spec.h, spec.d),
-        new THREE.MeshStandardMaterial({ color: spec.color })
+        new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.65 })
       );
       mesh.position.set(spec.x, spec.h / 2, spec.z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       scene.add(mesh);
 
       obstacles.push({
@@ -301,43 +524,38 @@
       });
     });
 
-    // نظام النقاط القابلة للجمع
+    // 4. نظام المؤقت والهدف والنقاط
+    const targetScore = 15;
+    const roundDuration = 60;
     let score = 0;
-    const coinGeo = new THREE.OctahedronGeometry(0.55, 0);
-    const coinMat = new THREE.MeshStandardMaterial({
-      color: 0xffd32a,
-      emissive: 0x664d00,
-      roughness: 0.25
-    });
+    let timeLeft = roundDuration;
+    let gameEnded = false;
 
-    function createCoin() {
-      const mesh = new THREE.Mesh(coinGeo, coinMat);
-      scene.add(mesh);
-      const coin = { mesh, baseY: 1.1, phase: Math.random() * Math.PI * 2 };
-      relocateCoin(coin);
-      return coin;
+    function updateHudTexts() {
+      scoreEl.textContent = `النقاط: ${score} / ${targetScore}`;
+      const ceilTime = Math.max(0, Math.ceil(timeLeft));
+      timerEl.textContent = `الوقت: ${ceilTime}s`;
+      if (ceilTime <= 10 && !gameEnded) {
+        timerEl.classList.add('urgent');
+      } else {
+        timerEl.classList.remove('urgent');
+      }
     }
 
-    function relocateCoin(coin) {
-      let safe = false;
-      let rx = 0;
-      let rz = 0;
-      for (let attempt = 0; attempt < 25; attempt++) {
-        rx = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
-        rz = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
-        const insideObstacle = obstacles.some(
-          (ob) => rx > ob.minX - 1.2 && rx < ob.maxX + 1.2 && rz > ob.minZ - 1.2 && rz < ob.maxZ + 1.2
-        );
-        if (!insideObstacle && Math.hypot(rx - player.position.x, rz - player.position.z) > 3) {
-          safe = true;
-          break;
-        }
+    function endRound(won) {
+      if (gameEnded) return;
+      gameEnded = true;
+      timerEl.classList.remove('urgent');
+      overlayEl.style.display = 'flex';
+
+      if (won) {
+        playWinSound();
+        overlayTitleEl.textContent = 'أحسنت! حققت الهدف';
+        overlayDescEl.textContent = `جمعت ${score} من ${targetScore} نقاط وتبقى لديك ${Math.max(0, Math.ceil(timeLeft))} ثانية.`;
+      } else {
+        overlayTitleEl.textContent = 'انتهى الوقت';
+        overlayDescEl.textContent = `جمعت ${score} من ${targetScore} نقاط. حاول مرة أخرى لتحقيق الهدف قبل انتهاء الوقت.`;
       }
-      if (!safe) {
-        rx = 2;
-        rz = 2;
-      }
-      coin.mesh.position.set(rx, coin.baseY, rz);
     }
 
     // اللاعب
@@ -352,9 +570,11 @@
     const jumpSpeed = 9.5;
 
     function triggerJump() {
+      if (gameEnded) return;
       if (isGrounded) {
         verticalVelocity = jumpSpeed;
         isGrounded = false;
+        playJumpSound();
       }
     }
 
@@ -362,14 +582,16 @@
     const fallbackGroup = new THREE.Group();
     const bodyMesh = new THREE.Mesh(
       new THREE.BoxGeometry(1, 1.2, 1),
-      new THREE.MeshStandardMaterial({ color: 0x00d2ff })
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 })
     );
     bodyMesh.position.y = 0.6;
+    bodyMesh.castShadow = true;
     const visorMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.6, 0.25, 0.2),
       new THREE.MeshStandardMaterial({ color: 0xffffff })
     );
     visorMesh.position.set(0, 0.9, 0.48);
+    visorMesh.castShadow = true;
     fallbackGroup.add(bodyMesh, visorMesh);
     player.add(fallbackGroup);
 
@@ -391,6 +613,12 @@
         player.remove(fallbackGroup);
         usingFallback = false;
         const model = gltf.scene;
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
         const box = new THREE.Box3().setFromObject(model);
         const size = new THREE.Vector3();
         box.getSize(size);
@@ -414,7 +642,63 @@
       () => {}
     );
 
+    // النقاط القابلة للجمع
+    const coinGeo = new THREE.OctahedronGeometry(0.55, 0);
+    const coinMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0x713f12,
+      roughness: 0.25
+    });
+
+    function relocateCoin(coin) {
+      let safe = false;
+      let rx = 0;
+      let rz = 0;
+      for (let attempt = 0; attempt < 25; attempt++) {
+        rx = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
+        rz = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
+        const insideObstacle = obstacles.some(
+          (ob) => rx > ob.minX - 1.2 && rx < ob.maxX + 1.2 && rz > ob.minZ - 1.2 && rz < ob.maxZ + 1.2
+        );
+        if (!insideObstacle && Math.hypot(rx - player.position.x, rz - player.position.z) > 3) {
+          safe = true;
+          break;
+        }
+      }
+      if (!safe) {
+        rx = 2;
+        rz = 2;
+      }
+      coin.mesh.position.set(rx, coin.baseY, rz);
+    }
+
+    function createCoin() {
+      const mesh = new THREE.Mesh(coinGeo, coinMat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      const coin = { mesh, baseY: 1.1, phase: Math.random() * Math.PI * 2 };
+      relocateCoin(coin);
+      return coin;
+    }
+
     const coins = [createCoin(), createCoin(), createCoin(), createCoin()];
+
+    function resetGame() {
+      ensureAudioContext();
+      score = 0;
+      timeLeft = roundDuration;
+      gameEnded = false;
+      verticalVelocity = 0;
+      isGrounded = true;
+      player.position.set(0, 0, 4);
+      player.rotation.y = 0;
+      overlayEl.style.display = 'none';
+      coins.forEach((c) => relocateCoin(c));
+      updateHudTexts();
+    }
+
+    restartBtn.addEventListener('click', resetGame);
+    updateHudTexts();
 
     // الكاميرا المدارية
     let camYaw = 0;
@@ -426,11 +710,13 @@
     let lastCamY = 0;
 
     function applyCameraDelta(deltaX, deltaY) {
+      if (gameEnded) return;
       camYaw -= deltaX * touchSensitivity;
       camPitch = Math.max(0.12, Math.min(1.25, camPitch + deltaY * touchSensitivity));
     }
 
     cameraZone.addEventListener('touchstart', (e) => {
+      ensureAudioContext();
       e.preventDefault();
       if (cameraTouchId === null) {
         const touch = e.changedTouches[0];
@@ -465,6 +751,8 @@
 
     let isMouseDragging = false;
     window.addEventListener('mousedown', (e) => {
+      ensureAudioContext();
+      if (e.target === restartBtn || e.target === soundBtn) return;
       isMouseDragging = true;
       lastCamX = e.clientX;
       lastCamY = e.clientY;
@@ -489,6 +777,7 @@
     jumpBtn.addEventListener('mousedown', triggerJump);
 
     window.addEventListener('keydown', (e) => {
+      ensureAudioContext();
       if (e.key === 'w' || e.key === 'ArrowUp') keys.up = true;
       if (e.key === 's' || e.key === 'ArrowDown') keys.down = true;
       if (e.key === 'a' || e.key === 'ArrowLeft') keys.left = true;
@@ -530,6 +819,7 @@
     }
 
     joystickZone.addEventListener('touchstart', (e) => {
+      ensureAudioContext();
       e.preventDefault();
       if (joystickTouchId === null) {
         const touch = e.changedTouches[0];
@@ -565,10 +855,8 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // حل تصادم اللاعب مع العوائق
     function resolveHorizontalCollisions(prevY) {
       for (const ob of obstacles) {
-        // إذا كان اللاعب يقف أعلى العائق بالفعل فلا يمنعه من السير فوق سطحه
         if (prevY >= ob.height - 0.05) continue;
 
         const closestX = Math.max(ob.minX, Math.min(player.position.x, ob.maxX));
@@ -614,19 +902,31 @@
       const delta = Math.min(clock.getDelta(), 0.05);
       elapsed += delta;
 
+      if (!gameEnded) {
+        timeLeft -= delta;
+        updateHudTexts();
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateHudTexts();
+          endRound(false);
+        }
+      }
+
       let inputX = 0;
       let inputZ = 0;
 
-      if (isTouchDevice) {
-        inputX = moveInput.x;
-        inputZ = moveInput.z;
-      } else {
-        if (keys.up) inputZ -= 1;
-        if (keys.down) inputZ += 1;
-        if (keys.left) inputX -= 1;
-        if (keys.right) inputX += 1;
-        const len = Math.hypot(inputX, inputZ);
-        if (len > 0) { inputX /= len; inputZ /= len; }
+      if (!gameEnded) {
+        if (isTouchDevice) {
+          inputX = moveInput.x;
+          inputZ = moveInput.z;
+        } else {
+          if (keys.up) inputZ -= 1;
+          if (keys.down) inputZ += 1;
+          if (keys.left) inputX -= 1;
+          if (keys.right) inputX += 1;
+          const len = Math.hypot(inputX, inputZ);
+          if (len > 0) { inputX /= len; inputZ /= len; }
+        }
       }
 
       const inputMagnitude = Math.min(1, Math.hypot(inputX, inputZ));
@@ -651,7 +951,6 @@
 
       resolveHorizontalCollisions(prevY);
 
-      // تطبيق الجاذبية والقفز
       verticalVelocity += gravity * delta;
       player.position.y += verticalVelocity * delta;
 
@@ -664,7 +963,6 @@
         isGrounded = false;
       }
 
-      // تحديث الأنيميشن
       if (isMoving && isGrounded) {
         if (actions.move) {
           switchAnimation(actions.move);
@@ -690,16 +988,24 @@
         coin.mesh.rotation.y += 2.2 * delta;
         coin.mesh.position.y = coin.baseY + Math.sin(elapsed * 3 + coin.phase) * 0.18;
 
-        const distToPlayer = Math.hypot(
-          coin.mesh.position.x - player.position.x,
-          coin.mesh.position.z - player.position.z
-        );
-        const verticalDiff = Math.abs(coin.mesh.position.y - (player.position.y + 0.8));
+        if (!gameEnded) {
+          const distToPlayer = Math.hypot(
+            coin.mesh.position.x - player.position.x,
+            coin.mesh.position.z - player.position.z
+          );
+          const verticalDiff = Math.abs(coin.mesh.position.y - (player.position.y + 0.8));
 
-        if (distToPlayer < playerRadius + 0.75 && verticalDiff < 1.35) {
-          score += 1;
-          scoreEl.textContent = `النقاط: ${score}`;
-          relocateCoin(coin);
+          if (distToPlayer < playerRadius + 0.75 && verticalDiff < 1.35) {
+            score += 1;
+            updateHudTexts();
+            relocateCoin(coin);
+
+            if (score >= targetScore) {
+              endRound(true);
+            } else {
+              playCoinSound();
+            }
+          }
         }
       }
 
