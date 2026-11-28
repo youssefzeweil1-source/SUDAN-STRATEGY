@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة ويب 3D - منصات وحراس</title>
+  <title>المزرعة السعيدة 3D</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,7 +11,7 @@
     body {
       margin: 0;
       overflow: hidden;
-      background-color: #0f172a;
+      background-color: #7dd3fc;
       color: #fff;
       touch-action: none;
       font-family: system-ui, -apple-system, sans-serif;
@@ -20,7 +20,7 @@
       display: block;
     }
 
-    /* شريط المعلومات العلوي المحسن */
+    /* الشريط العلوي */
     #top-bar {
       position: fixed;
       top: 12px;
@@ -28,16 +28,11 @@
       left: 12px;
       z-index: 20;
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-    }
-    #hud-row {
-      display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      pointer-events: none;
     }
     .hud-group {
       display: flex;
@@ -47,80 +42,67 @@
     }
     .hud-pill {
       background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 13px;
       white-space: nowrap;
       backdrop-filter: blur(6px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     }
     .hud-btn {
       pointer-events: auto;
       cursor: pointer;
       color: #fff;
       font-weight: 700;
-      transition: transform 0.1s, background 0.15s;
     }
     .hud-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.95);
     }
     #sound-btn.muted {
-      background: rgba(127, 29, 29, 0.8);
+      background: rgba(127, 29, 29, 0.82);
       border-color: rgba(252, 165, 165, 0.65);
       color: #fecaca;
     }
-    #lives-pill {
-      background: rgba(225, 29, 72, 0.32);
-      border-color: rgba(253, 164, 175, 0.75);
-      color: #ffe4e6;
+    #coins-pill {
+      background: rgba(234, 179, 8, 0.28);
+      border-color: rgba(253, 224, 71, 0.75);
+      color: #fef08a;
       font-weight: 700;
     }
-    #level-pill {
-      background: rgba(139, 92, 246, 0.34);
-      border-color: rgba(196, 181, 253, 0.75);
-      color: #ede9fe;
-      font-weight: 700;
-    }
-    #score-pill {
-      background: rgba(16, 185, 129, 0.32);
+    #basket-pill {
+      background: rgba(16, 185, 129, 0.28);
       border-color: rgba(52, 211, 153, 0.75);
       color: #d1fae5;
       font-weight: 700;
     }
-    #timer-pill {
-      background: rgba(59, 130, 246, 0.32);
-      border-color: rgba(147, 197, 253, 0.75);
-      color: #dbeafe;
+    #upgrade-pill {
+      background: rgba(139, 92, 246, 0.3);
+      border-color: rgba(196, 181, 253, 0.75);
+      color: #ede9fe;
       font-weight: 700;
     }
-    #timer-pill.urgent {
-      background: rgba(239, 68, 68, 0.55);
-      border-color: rgba(252, 165, 165, 0.95);
-      color: #fee2e2;
-    }
 
-    /* شريط تقدم المستوى */
-    #progress-track {
-      width: 100%;
-      max-width: 420px;
-      height: 6px;
-      background: rgba(15, 23, 42, 0.65);
+    /* إشعارات سريعة أسفل الشريط العلوي */
+    #toast-msg {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 16px;
       border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      align-self: center;
-    }
-    #progress-fill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #10b981, #38bdf8);
-      transition: width 0.25s ease;
+      font-size: 13px;
+      display: none;
+      white-space: nowrap;
+      pointer-events: none;
     }
 
     #error-box {
       position: fixed;
-      top: 78px;
+      top: 94px;
       right: 14px;
       left: 14px;
       z-index: 25;
@@ -133,81 +115,112 @@
       white-space: pre-wrap;
     }
 
-    /* شاشات البداية والإيقاف المؤقت ونهاية الجولة */
-    #game-overlay {
+    /* شاشة البداية وتخصيص المزارع */
+    #start-overlay {
       position: fixed;
       inset: 0;
-      z-index: 30;
-      background: rgba(10, 15, 28, 0.76);
+      z-index: 35;
+      background: rgba(10, 15, 28, 0.72);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      backdrop-filter: blur(6px);
+      padding: 16px;
+      backdrop-filter: blur(5px);
     }
-    #overlay-card {
+    #start-card {
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 20px;
-      padding: 26px 26px;
-      max-width: 390px;
+      border-radius: 22px;
+      padding: 22px 22px;
+      max-width: 420px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
     }
-    #overlay-badge {
-      display: inline-block;
-      background: rgba(14, 165, 233, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      margin-bottom: 10px;
-    }
-    #overlay-title {
-      margin: 0 0 10px;
+    #start-card h1 {
+      margin: 0 0 6px;
       font-size: 24px;
+      color: #f8fafc;
     }
-    #overlay-desc {
-      margin: 0 0 20px;
-      font-size: 14px;
+    #start-card p {
+      margin: 0 0 16px;
+      font-size: 13px;
       color: #cbd5e1;
-      line-height: 1.65;
+      line-height: 1.6;
     }
-    .overlay-actions {
+    .custom-section {
+      margin-bottom: 16px;
+      text-align: right;
+    }
+    .custom-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+    .color-row {
       display: flex;
-      flex-direction: column;
+      gap: 10px;
+      justify-content: space-between;
+    }
+    .color-swatch {
+      flex: 1;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .color-swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #0ea5e9;
+    }
+    .style-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .primary-btn {
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    .style-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .style-btn.active {
+      background: rgba(14, 165, 233, 0.28);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    #play-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #10b981, #059669);
       color: #fff;
       border: none;
       border-radius: 12px;
-      padding: 13px 20px;
-      font-size: 15px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    #reset-save-btn {
+      width: 100%;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(252, 165, 165, 0.45);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      width: 100%;
-    }
-    .primary-btn:active {
-      opacity: 0.9;
-    }
-    .secondary-btn {
-      background: rgba(255, 255, 255, 0.09);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 12px;
-      padding: 11px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      display: none;
+      margin-top: 10px;
     }
 
-    /* منطقة تدوير الكاميرا في الجانب الأيمن */
+    /* منطقة تدوير الكاميرا */
     #camera-zone {
       position: fixed;
       top: 0;
@@ -218,13 +231,55 @@
       touch-action: none;
     }
 
-    /* عصا الحركة للتابلت والموبايل */
+    /* شريط اختيار المحاصيل في الأسفل */
+    #crop-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      display: none;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 8px;
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+      max-width: 94vw;
+      overflow-x: auto;
+    }
+    .crop-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid transparent;
+      color: #f1f5f9;
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .crop-chip.active {
+      background: rgba(16, 185, 129, 0.32);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+    .crop-sub {
+      display: block;
+      font-size: 10px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    /* عصا الحركة في أسفل اليسار */
     #joystick-zone {
       position: fixed;
-      left: 26px;
-      bottom: 26px;
-      width: 144px;
-      height: 144px;
+      left: 24px;
+      bottom: 78px;
+      width: 136px;
+      height: 136px;
       z-index: 15;
       display: none;
       touch-action: none;
@@ -236,85 +291,90 @@
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.32);
       border: 2px solid rgba(255, 255, 255, 0.55);
-      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
     }
     #joystick-knob {
       position: absolute;
-      width: 60px;
-      height: 60px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #38bdf8, #0284c7);
       border: 2px solid #ffffff;
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
 
-    /* أزرار التحكم اليمنى للتابلت (القفز + ضبط الكاميرا) */
-    #right-controls {
+    /* أزرار التفاعل والقفز في أسفل اليمين */
+    #right-actions {
       position: fixed;
-      right: 26px;
-      bottom: 28px;
+      right: 24px;
+      bottom: 78px;
       z-index: 16;
       display: none;
       flex-direction: column;
-      align-items: center;
-      gap: 14px;
+      align-items: flex-end;
+      gap: 10px;
     }
-    #cam-reset-btn {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
+    .action-row-small {
+      display: flex;
+      gap: 8px;
+    }
+    .mini-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
       color: #fff;
+      border-radius: 999px;
+      padding: 7px 12px;
       font-size: 12px;
       font-weight: 700;
-      user-select: none;
+      cursor: pointer;
       touch-action: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
-    #cam-reset-btn:active {
-      background: rgba(15, 23, 42, 0.85);
-      transform: scale(0.94);
+    #interact-btn {
+      min-width: 112px;
+      height: 54px;
+      border-radius: 27px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: 2px solid #ffffff;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 16px;
+      touch-action: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #interact-btn:active {
+      transform: scale(0.95);
     }
     #jump-btn {
-      width: 82px;
-      height: 82px;
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.72), rgba(2, 132, 199, 0.65));
-      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      background: rgba(14, 165, 233, 0.68);
+      border: 2px solid #ffffff;
       color: #fff;
-      font-size: 17px;
+      font-size: 15px;
       font-weight: 800;
-      user-select: none;
+      cursor: pointer;
       touch-action: none;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
     #jump-btn:active {
-      transform: scale(0.93);
-      background: rgba(14, 165, 233, 0.9);
+      transform: scale(0.95);
     }
 
-    /* تلميح التحكم للكمبيوتر */
     #desktop-hint {
       position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 58px;
+      right: 14px;
       z-index: 15;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.72);
       color: #e2e8f0;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       display: none;
       pointer-events: none;
     }
@@ -323,40 +383,57 @@
 <body>
 
   <div id="top-bar">
-    <div id="hud-row">
-      <div class="hud-group">
-        <button id="pause-btn" class="hud-pill hud-btn" type="button">إيقاف</button>
-        <button id="sound-btn" class="hud-pill hud-btn" type="button">الصوت: مفعل</button>
-        <div id="device-badge" class="hud-pill">جاري التحميل...</div>
-      </div>
-      <div class="hud-group">
-        <div id="lives-pill" class="hud-pill">القلوب: 3 / 3</div>
-        <div id="level-pill" class="hud-pill">المستوى: 1</div>
-        <div id="score-pill" class="hud-pill">النقاط: 0 / 10</div>
-        <div id="timer-pill" class="hud-pill">الوقت: 60s</div>
-        <div id="best-pill" class="hud-pill">الأعلى: 0</div>
-      </div>
+    <div class="hud-group">
+      <button id="menu-btn" class="hud-pill hud-btn" type="button">المزارع</button>
+      <button id="sound-btn" class="hud-pill hud-btn" type="button">الصوت: مفعل</button>
+      <div id="device-badge" class="hud-pill">جاري التحميل...</div>
     </div>
-    <div id="progress-track">
-      <div id="progress-fill"></div>
+    <div class="hud-group">
+      <div id="coins-pill" class="hud-pill">العملات: 20</div>
+      <div id="basket-pill" class="hud-pill">السلة: 0</div>
+      <div id="upgrade-pill" class="hud-pill">تطوير المزرعة: Lv.1</div>
+      <button id="upgrade-btn" class="hud-pill hud-btn" type="button">ترقية (35)</button>
     </div>
   </div>
 
+  <div id="toast-msg"></div>
   <div id="error-box"></div>
 
-  <div id="game-overlay">
-    <div id="overlay-card">
-      <div id="overlay-badge">منصات وحراس 3D</div>
-      <h2 id="overlay-title">مستكشف المنصات</h2>
-      <p id="overlay-desc">اقفز فوق المنصات المتدرجة لجمع النقاط الذهبية، وتجنب الحراس المتحركين على الأرض قبل نفاد الوقت.</p>
-      <div class="overlay-actions">
-        <button id="primary-action-btn" class="primary-btn" type="button">ابدأ اللعب</button>
-        <button id="secondary-action-btn" class="secondary-btn" type="button">إعادة من المستوى 1</button>
+  <div id="desktop-hint">WASD حركة | E تفاعل | Space قفز | سحب الفأرة للكاميرا</div>
+
+  <!-- شاشة البداية وتخصيص شكل ولون المزارع -->
+  <div id="start-overlay">
+    <div id="start-card">
+      <h1>المزرعة السعيدة</h1>
+      <p>ازرع واحصد المحاصيل، اصعد للمصاطب المرتفعة للمحاصيل الأغلى، وبيع في كشك البيع لتطوير مزرعتك.</p>
+
+      <div class="custom-section">
+        <span class="custom-label">اختر لون المزارع</span>
+        <div class="color-row" id="color-picker">
+          <button class="color-swatch active" type="button" data-color="#0284c7" style="background:#0284c7;" aria-label="أزرق"></button>
+          <button class="color-swatch" type="button" data-color="#e11d48" style="background:#e11d48;" aria-label="أحمر"></button>
+          <button class="color-swatch" type="button" data-color="#16a34a" style="background:#16a34a;" aria-label="أخضر"></button>
+          <button class="color-swatch" type="button" data-color="#eab308" style="background:#eab308;" aria-label="ذهبي"></button>
+          <button class="color-swatch" type="button" data-color="#9333ea" style="background:#9333ea;" aria-label="بنفسجي"></button>
+        </div>
       </div>
+
+      <div class="custom-section">
+        <span class="custom-label">اختر شكل المزارع</span>
+        <div class="style-row" id="style-picker">
+          <button class="style-btn active" type="button" data-style="classic">مزارع كلاسيكي</button>
+          <button class="style-btn" type="button" data-style="scout">مزارع مستقبلي</button>
+        </div>
+      </div>
+
+      <button id="play-btn" type="button">ابدأ اللعب</button>
+      <button id="reset-save-btn" type="button">تصفير تقدم المزرعة</button>
     </div>
   </div>
 
   <div id="camera-zone"></div>
+
+  <div id="crop-bar"></div>
 
   <div id="joystick-zone" aria-label="عصا التحكم">
     <div id="joystick-base">
@@ -364,53 +441,76 @@
     </div>
   </div>
 
-  <div id="right-controls">
-    <button id="cam-reset-btn" type="button">كاميرا</button>
-    <button id="jump-btn" type="button">قفز</button>
+  <div id="right-actions">
+    <div class="action-row-small">
+      <button id="cam-reset-btn" class="mini-btn" type="button">ضبط الكاميرا</button>
+      <button id="jump-btn" type="button">قفز</button>
+    </div>
+    <button id="interact-btn" type="button">تفاعل</button>
   </div>
-
-  <div id="desktop-hint">WASD للتحرك | Space للقفز | C لضبط الكاميرا | سحب الفأرة للتدوير</div>
 
   <script type="module">
     const badgeEl = document.getElementById('device-badge');
-    const pauseBtn = document.getElementById('pause-btn');
+    const menuBtn = document.getElementById('menu-btn');
     const soundBtn = document.getElementById('sound-btn');
-    const livesEl = document.getElementById('lives-pill');
-    const levelEl = document.getElementById('level-pill');
-    const scoreEl = document.getElementById('score-pill');
-    const timerEl = document.getElementById('timer-pill');
-    const bestEl = document.getElementById('best-pill');
-    const progressFillEl = document.getElementById('progress-fill');
+    const coinsEl = document.getElementById('coins-pill');
+    const basketEl = document.getElementById('basket-pill');
+    const upgradePillEl = document.getElementById('upgrade-pill');
+    const upgradeBtn = document.getElementById('upgrade-btn');
+    const toastEl = document.getElementById('toast-msg');
     const errorBox = document.getElementById('error-box');
-    const overlayEl = document.getElementById('game-overlay');
-    const overlayBadgeEl = document.getElementById('overlay-badge');
-    const overlayTitleEl = document.getElementById('overlay-title');
-    const overlayDescEl = document.getElementById('overlay-desc');
-    const primaryBtn = document.getElementById('primary-action-btn');
-    const secondaryBtn = document.getElementById('secondary-action-btn');
+    const startOverlay = document.getElementById('start-overlay');
+    const playBtn = document.getElementById('play-btn');
+    const resetSaveBtn = document.getElementById('reset-save-btn');
+    const cropBar = document.getElementById('crop-bar');
     const joystickZone = document.getElementById('joystick-zone');
     const joystickKnob = document.getElementById('joystick-knob');
-    const rightControls = document.getElementById('right-controls');
+    const rightActions = document.getElementById('right-actions');
+    const interactBtn = document.getElementById('interact-btn');
     const jumpBtn = document.getElementById('jump-btn');
     const camResetBtn = document.getElementById('cam-reset-btn');
     const cameraZone = document.getElementById('camera-zone');
     const desktopHint = document.getElementById('desktop-hint');
 
-    // حفظ أعلى نتيجة في المتصفح
-    const STORAGE_KEY = 'game3d_platforms_best_v1';
-    let bestScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    let totalScore = 0;
-
-    function updateBestScore(candidate) {
-      if (candidate > bestScore) {
-        bestScore = candidate;
-        localStorage.setItem(STORAGE_KEY, String(bestScore));
+    // تعريف المحاصيل الأربعة
+    const CROPS = {
+      wheat: {
+        id: 'wheat',
+        name: 'قمح',
+        growSec: 4,
+        seedCost: 0,
+        sellPrice: 10,
+        color: 0xfacc15
+      },
+      carrot: {
+        id: 'carrot',
+        name: 'جزر',
+        growSec: 7,
+        seedCost: 5,
+        sellPrice: 20,
+        color: 0xf97316
+      },
+      tomato: {
+        id: 'tomato',
+        name: 'طماطم',
+        growSec: 11,
+        seedCost: 12,
+        sellPrice: 35,
+        color: 0xef4444
+      },
+      watermelon: {
+        id: 'watermelon',
+        name: 'بطيخ',
+        growSec: 16,
+        seedCost: 25,
+        sellPrice: 65,
+        color: 0x22c55e
       }
-      bestEl.textContent = `الأعلى: ${bestScore}`;
-    }
-    bestEl.textContent = `الأعلى: ${bestScore}`;
+    };
 
-    // نظام المؤثرات الصوتية المدمج (Web Audio API)
+    const CROP_LIST = [CROPS.wheat, CROPS.carrot, CROPS.tomato, CROPS.watermelon];
+
+    // مؤثرات صوتية مدمجة عبر Web Audio API
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     let soundEnabled = true;
@@ -422,63 +522,63 @@
       return audioCtx;
     }
 
-    function playTone({ freqStart, freqEnd, duration, type = 'sine', volume = 0.16, delay = 0 }) {
+    function playTone({ freqStart, freqEnd, duration, type = 'sine', volume = 0.14, delay = 0 }) {
       const ctx = ensureAudioContext();
       if (!ctx) return;
-      const startTime = ctx.currentTime + delay;
+      const t = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freqStart, startTime);
+      osc.frequency.setValueAtTime(freqStart, t);
       if (freqEnd !== undefined) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startTime + duration);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + duration);
       }
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(volume, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + duration + 0.02);
+      osc.start(t);
+      osc.stop(t + duration + 0.02);
     }
 
-    function playJumpSound() {
-      playTone({ freqStart: 240, freqEnd: 560, duration: 0.16, type: 'sine', volume: 0.15 });
+    function playPlantSound() {
+      playTone({ freqStart: 320, freqEnd: 460, duration: 0.11, type: 'triangle', volume: 0.14 });
     }
-
-    function playCoinSound() {
-      playTone({ freqStart: 660, freqEnd: 880, duration: 0.09, type: 'triangle', volume: 0.16, delay: 0 });
-      playTone({ freqStart: 990, freqEnd: 1320, duration: 0.13, type: 'triangle', volume: 0.15, delay: 0.07 });
+    function playHarvestSound() {
+      playTone({ freqStart: 520, freqEnd: 780, duration: 0.11, type: 'triangle', volume: 0.15 });
+      playTone({ freqStart: 780, freqEnd: 1040, duration: 0.13, type: 'sine', volume: 0.14, delay: 0.07 });
     }
-
-    function playHitSound() {
-      playTone({ freqStart: 220, freqEnd: 95, duration: 0.25, type: 'sawtooth', volume: 0.16, delay: 0 });
-      playTone({ freqStart: 150, freqEnd: 75, duration: 0.22, type: 'square', volume: 0.12, delay: 0.1 });
-    }
-
-    function playLevelClearSound() {
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        playTone({ freqStart: freq, freqEnd: freq * 1.02, duration: 0.18, type: 'triangle', volume: 0.18, delay: idx * 0.11 });
+    function playSellSound() {
+      [587.33, 880, 1174.66].forEach((f, i) => {
+        playTone({ freqStart: f, freqEnd: f * 1.02, duration: 0.14, type: 'triangle', volume: 0.16, delay: i * 0.07 });
       });
     }
-
-    function playGameOverSound() {
-      playTone({ freqStart: 320, freqEnd: 140, duration: 0.34, type: 'sawtooth', volume: 0.14 });
+    function playUpgradeSound() {
+      [440, 554.37, 659.25, 880].forEach((f, i) => {
+        playTone({ freqStart: f, freqEnd: f * 1.02, duration: 0.15, type: 'sine', volume: 0.15, delay: i * 0.08 });
+      });
+    }
+    function playJumpSound() {
+      playTone({ freqStart: 230, freqEnd: 520, duration: 0.14, type: 'sine', volume: 0.13 });
     }
 
     soundBtn.addEventListener('click', () => {
       soundEnabled = !soundEnabled;
-      if (soundEnabled) {
-        soundBtn.textContent = 'الصوت: مفعل';
-        soundBtn.classList.remove('muted');
-        ensureAudioContext();
-        playTone({ freqStart: 520, freqEnd: 740, duration: 0.08, type: 'sine', volume: 0.12 });
-      } else {
-        soundBtn.textContent = 'الصوت: مكتوم';
-        soundBtn.classList.add('muted');
-      }
+      soundBtn.textContent = soundEnabled ? 'الصوت: مفعل' : 'الصوت: مكتوم';
+      soundBtn.classList.toggle('muted', !soundEnabled);
+      if (soundEnabled) ensureAudioContext();
     });
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = 'block';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastEl.style.display = 'none';
+      }, 2100);
+    }
 
     function showError(msg) {
       errorBox.style.display = 'block';
@@ -488,11 +588,11 @@
     window.addEventListener('error', (e) => {
       showError('خطأ في الصفحة: ' + (e.message || 'خطأ غير معروف'));
     });
-
     window.addEventListener('unhandledrejection', (e) => {
-      showError('فشل تحميل أو تنفيذ: ' + (e.reason?.message || e.reason || 'سبب غير معروف'));
+      showError('خطأ غير متوقع: ' + (e.reason?.message || e.reason || 'سبب غير معروف'));
     });
 
+    // تحديد الجهاز والواجهة
     function detectDeviceType() {
       const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
       const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -504,55 +604,169 @@
     const deviceType = detectDeviceType();
     const isTouchDevice = (deviceType === 'tablet' || deviceType === 'mobile');
     const deviceLabel = deviceType === 'tablet' ? 'تابلت' : (deviceType === 'mobile' ? 'هاتف' : 'كمبيوتر');
+    badgeEl.textContent = `الجهاز: ${deviceLabel}`;
 
     if (isTouchDevice) {
       joystickZone.style.display = 'block';
-      rightControls.style.display = 'flex';
+      rightActions.style.display = 'flex';
     } else {
       desktopHint.style.display = 'block';
+      rightActions.style.display = 'flex';
     }
-    badgeEl.textContent = `الجهاز: ${deviceLabel}`;
 
-    async function loadThreeModules() {
+    // حفظ وتحميل التقدم من localStorage
+    const SAVE_KEY = 'happy_farm_3d_save_v1';
+
+    const defaultState = {
+      coins: 20,
+      basket: [], // مصفوفة معرفات المحاصيل المحصودة
+      farmLevel: 1,
+      selectedCrop: 'wheat',
+      farmerColor: '#0284c7',
+      farmerStyle: 'classic',
+      plots: null,
+      lastSavedAt: Date.now()
+    };
+
+    function loadSavedState() {
       try {
-        const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
-        const { GLTFLoader } = await import('https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-        return { THREE, GLTFLoader };
-      } catch (e1) {
-        const THREE = await import('https://esm.sh/three@0.160.0');
-        const { GLTFLoader } = await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-        return { THREE, GLTFLoader };
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed
+        };
+      } catch {
+        return structuredClone(defaultState);
       }
     }
 
-    let THREE, GLTFLoader;
+    let gameState = loadSavedState();
+    let inMenu = true;
+
+    function getUpgradeCost(lvl) {
+      return 35 + (lvl - 1) * 30;
+    }
+
+    function getGrowMultiplier() {
+      // كل مستوى يسرّع النمو بنسبة 15% (بحد أقصى تقليل الزمن إلى 40%)
+      return Math.max(0.4, 1 - (gameState.farmLevel - 1) * 0.15);
+    }
+
+    function getPriceMultiplier() {
+      // كل مستوى يرفع قيمة البيع بنسبة 15%
+      return 1 + (gameState.farmLevel - 1) * 0.15;
+    }
+
+    function saveGameState() {
+      gameState.lastSavedAt = Date.now();
+      gameState.plots = plots.map((p) => ({
+        id: p.id,
+        unlocked: p.unlocked,
+        cropId: p.cropId,
+        progress: p.progress // من 0 إلى 1
+      }));
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+      } catch {}
+    }
+
+    function updateTopHud() {
+      coinsEl.textContent = `العملات: ${gameState.coins}`;
+      basketEl.textContent = `السلة: ${gameState.basket.length}`;
+      upgradePillEl.textContent = `تطوير المزرعة: Lv.${gameState.farmLevel}`;
+      const upCost = getUpgradeCost(gameState.farmLevel);
+      upgradeBtn.textContent = `ترقية (${upCost})`;
+      upgradeBtn.style.opacity = gameState.coins >= upCost ? '1' : '0.65';
+    }
+
+    // بناء شريط اختيار المحاصيل الأربعة
+    function renderCropBar() {
+      cropBar.innerHTML = '';
+      CROP_LIST.forEach((crop) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'crop-chip' + (gameState.selectedCrop === crop.id ? ' active' : '');
+        const costText = crop.seedCost === 0 ? 'مجاني' : `${crop.seedCost} عملة`;
+        const estPrice = Math.round(crop.sellPrice * getPriceMultiplier());
+        btn.innerHTML = `${crop.name}<span class="crop-sub">${costText} | بيع ${estPrice}</span>`;
+        btn.addEventListener('click', () => {
+          ensureAudioContext();
+          gameState.selectedCrop = crop.id;
+          renderCropBar();
+          saveGameState();
+          showToast(`تم اختيار: ${crop.name}`);
+        });
+        cropBar.appendChild(btn);
+      });
+    }
+
+    // ربط تخصيص الشكل واللون في شاشة البداية
+    const colorSwatches = document.querySelectorAll('.color-swatch');
+    const styleBtns = document.querySelectorAll('.style-btn');
+
+    function syncCustomizationUI() {
+      colorSwatches.forEach((el) => {
+        el.classList.toggle('active', el.dataset.color.toLowerCase() === gameState.farmerColor.toLowerCase());
+      });
+      styleBtns.forEach((el) => {
+        el.classList.toggle('active', el.dataset.style === gameState.farmerStyle);
+      });
+    }
+
+    colorSwatches.forEach((el) => {
+      el.addEventListener('click', () => {
+        ensureAudioContext();
+        gameState.farmerColor = el.dataset.color;
+        syncCustomizationUI();
+        applyFarmerAppearance();
+        saveGameState();
+      });
+    });
+
+    styleBtns.forEach((el) => {
+      el.addEventListener('click', () => {
+        ensureAudioContext();
+        gameState.farmerStyle = el.dataset.style;
+        syncCustomizationUI();
+        applyFarmerAppearance();
+        saveGameState();
+      });
+    });
+
+    // تحميل Three.js
+    async function loadThree() {
+      try {
+        const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+        return THREE;
+      } catch {
+        const THREE = await import('https://esm.sh/three@0.160.0');
+        return THREE;
+      }
+    }
+
+    let THREE;
     try {
-      ({ THREE, GLTFLoader } = await loadThreeModules());
+      THREE = await loadThree();
     } catch (err) {
-      badgeEl.textContent = `الجهاز: ${deviceLabel} | خطأ`;
-      showError('تعذر تحميل مكتبة Three.js. تحقق من الاتصال بالإنترنت.\n' + (err?.message || err));
+      showError('تعذر تحميل مكتبة Three.js.\n' + (err?.message || err));
       throw err;
     }
 
-    // 1. المشهد والسماء والضباب
-    const skyThemes = [
-      { bg: 0x7cc6fe, ground: 0x4d7c0f, grid: 0x65a30d },
-      { bg: 0x38bdf8, ground: 0x0f766e, grid: 0x14b8a6 },
-      { bg: 0xf59e0b, ground: 0x78350f, grid: 0xb45309 }
-    ];
-
+    // إعداد المشهد والإضاءة والسماء
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(skyThemes[0].bg);
-    scene.fog = new THREE.FogExp2(skyThemes[0].bg, 0.015);
+    scene.background = new THREE.Color(0x7dd3fc);
+    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1000);
 
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
-    } catch (glErr) {
-      showError('الجهاز أو المتصفح لا يدعم WebGL حالياً.');
-      throw glErr;
+    } catch (e) {
+      showError('المتصفح لا يدعم WebGL حالياً.');
+      throw e;
     }
 
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -563,244 +777,511 @@
 
     const clock = new THREE.Clock();
 
-    // 2. الإضاءة والظلال
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.92);
-    hemiLight.position.set(0, 30, 0);
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x4d7c0f, 0.95);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
-    sunLight.position.set(14, 22, 12);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
+    sunLight.position.set(14, 24, 14);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 1024;
     sunLight.shadow.mapSize.height = 1024;
-    sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 65;
-    const d = 26;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
+    const shadowBound = 28;
+    sunLight.shadow.camera.left = -shadowBound;
+    sunLight.shadow.camera.right = shadowBound;
+    sunLight.shadow.camera.top = shadowBound;
+    sunLight.shadow.camera.bottom = -shadowBound;
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    const sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.5, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+    // أرضية المزرعة وحدودها
+    const arenaHalf = 24;
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(arenaHalf * 2, arenaHalf * 2),
+      new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.88 })
     );
-    sunMesh.position.set(35, 38, -45);
-    scene.add(sunMesh);
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
 
-    // 3. الأرضية والمنصات المتدرجة (Parkour Platforms)
-    const arenaHalfSize = 24;
-    const floorMat = new THREE.MeshStandardMaterial({ color: skyThemes[0].ground, roughness: 0.85, metalness: 0.05 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(arenaHalfSize * 2, arenaHalfSize * 2), floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    let grid = new THREE.GridHelper(arenaHalfSize * 2, arenaHalfSize * 2, skyThemes[0].grid, 0x1e293b);
+    const grid = new THREE.GridHelper(arenaHalf * 2, 24, 0x84cc16, 0x4d7c0f);
     grid.position.y = 0.01;
     scene.add(grid);
 
-    const obstaclesGroup = new THREE.Group();
-    scene.add(obstaclesGroup);
-    let obstacles = [];
+    // المصاطب المرتفعة (تسمح بالصعود بالقفز لزرع محاصيل عالية القيمة)
+    const platforms = [];
+    const platformSpecs = [
+      // مصطبة شرقية (درج منخفض ثم مصطبة أعلى)
+      { x: 9.5, z: -2.0, w: 3.4, h: 1.0, d: 4.5, color: 0x78716c },
+      { x: 13.5, z: -2.0, w: 5.2, h: 2.1, d: 6.5, color: 0x57534e },
 
-    function buildPlatformsForLevel(lvl) {
-      while (obstaclesGroup.children.length > 0) {
-        obstaclesGroup.remove(obstaclesGroup.children[0]);
-      }
-      obstacles = [];
+      // مصطبة غربية
+      { x: -9.5, z: -2.0, w: 3.4, h: 1.0, d: 4.5, color: 0x78716c },
+      { x: -13.5, z: -2.0, w: 5.2, h: 2.1, d: 6.5, color: 0x57534e }
+    ];
 
-      // منصات متدرجة الارتفاع لتشجيع القفز والتسلق
-      const specs = [
-        // درج ومنصات وسطى
-        { x: 0, z: -4.5, w: 4.5, h: 1.0, d: 3.5, color: 0x475569 },
-        { x: 0, z: -9.5, w: 4.5, h: 2.1, d: 3.5, color: 0x334155 },
-        { x: 5.5, z: -9.5, w: 4.0, h: 3.1, d: 4.0, color: 0x2563eb },
+    platformSpecs.forEach((sp) => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sp.w, sp.h, sp.d),
+        new THREE.MeshStandardMaterial({ color: sp.color, roughness: 0.72 })
+      );
+      mesh.position.set(sp.x, sp.h / 2, sp.z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
 
-        // سلسلة منصات شرقية
-        { x: 7.5, z: -1.5, w: 3.8, h: 1.1, d: 3.8, color: 0x0d9488 },
-        { x: 11.5, z: 3.5, w: 4.0, h: 2.2, d: 4.0, color: 0x0891b2 },
-
-        // سلسلة منصات غربية
-        { x: -6.5, z: 1.5, w: 4.0, h: 1.1, d: 4.0, color: 0xd97706 },
-        { x: -10.5, z: -4.0, w: 4.0, h: 2.2, d: 4.0, color: 0xea580c },
-        { x: -10.5, z: -10.0, w: 4.2, h: 3.2, d: 4.2, color: 0x7c3aed },
-
-        // منصات جنوبية
-        { x: -4.5, z: 10.5, w: 4.2, h: 1.2, d: 3.5, color: 0x059669 },
-        { x: 4.5, z: 10.5, w: 4.2, h: 1.8, d: 3.5, color: 0x4f46e5 }
-      ];
-
-      if (lvl >= 2) {
-        specs.push(
-          { x: 0, z: 14.5, w: 4.5, h: 2.6, d: 3.5, color: 0xdb2777 },
-          { x: 13.5, z: -8.5, w: 3.8, h: 2.7, d: 3.8, color: 0x9333ea }
-        );
-      }
-
-      specs.forEach((spec) => {
-        const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(spec.w, spec.h, spec.d),
-          new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.62 })
-        );
-        mesh.position.set(spec.x, spec.h / 2, spec.z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        obstaclesGroup.add(mesh);
-
-        obstacles.push({
-          x: spec.x,
-          z: spec.z,
-          w: spec.w,
-          d: spec.d,
-          minX: spec.x - spec.w / 2,
-          maxX: spec.x + spec.w / 2,
-          minZ: spec.z - spec.d / 2,
-          maxZ: spec.z + spec.d / 2,
-          height: spec.h
-        });
+      platforms.push({
+        minX: sp.x - sp.w / 2,
+        maxX: sp.x + sp.w / 2,
+        minZ: sp.z - sp.d / 2,
+        maxZ: sp.z + sp.d / 2,
+        height: sp.h
       });
-    }
-
-    // 4. الأعداء والحراس المتحركون (Hazards)
-    const enemiesGroup = new THREE.Group();
-    scene.add(enemiesGroup);
-    let enemies = [];
-
-    const enemyBodyGeo = new THREE.CylinderGeometry(0.55, 0.65, 1.2, 12);
-    const enemyBodyMat = new THREE.MeshStandardMaterial({
-      color: 0xef4444,
-      emissive: 0x7f1d1d,
-      roughness: 0.35
     });
-    const enemySpikeGeo = new THREE.ConeGeometry(0.62, 0.55, 12);
-    const enemySpikeMat = new THREE.MeshStandardMaterial({ color: 0xfca5a5, roughness: 0.3 });
 
-    function buildEnemiesForLevel(lvl) {
-      while (enemiesGroup.children.length > 0) {
-        enemiesGroup.remove(enemiesGroup.children[0]);
+    // كشك البيع في الجهة الأمامية للمزرعة
+    const kioskPos = { x: 0, z: 10.5 };
+    const kioskGroup = new THREE.Group();
+    kioskGroup.position.set(kioskPos.x, 0, kioskPos.z);
+
+    const kioskBase = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 1.3, 2.6),
+      new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.65 })
+    );
+    kioskBase.position.y = 0.65;
+    kioskBase.castShadow = true;
+    kioskBase.receiveShadow = true;
+
+    const kioskRoof = new THREE.Mesh(
+      new THREE.ConeGeometry(3.3, 1.4, 4),
+      new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45 })
+    );
+    kioskRoof.position.y = 2.75;
+    kioskRoof.rotation.y = Math.PI / 4;
+    kioskRoof.castShadow = true;
+
+    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    p1.position.set(-1.8, 1.1, 1.0);
+    const p2 = p1.clone();
+    p2.position.set(1.8, 1.1, 1.0);
+    kioskGroup.add(kioskBase, kioskRoof, p1, p2);
+    scene.add(kioskGroup);
+
+    // بناء الأحواض الزراعية (أحواض وسطية + أحواض على المصاطب المرتفعة)
+    const plotConfigs = [
+      // 4 أحواض مفتوحة في البداية
+      { id: 0, x: -2.2, y: 0, z: -2.0, unlockCost: 0, unlockedDefault: true },
+      { id: 1, x: 2.2, y: 0, z: -2.0, unlockCost: 0, unlockedDefault: true },
+      { id: 2, x: -2.2, y: 0, z: 2.2, unlockCost: 0, unlockedDefault: true },
+      { id: 3, x: 2.2, y: 0, z: 2.2, unlockCost: 0, unlockedDefault: true },
+
+      // أحواض إضافية قابلة للفتح على الأرض
+      { id: 4, x: -5.6, y: 0, z: 2.2, unlockCost: 25, unlockedDefault: false },
+      { id: 5, x: 5.6, y: 0, z: 2.2, unlockCost: 25, unlockedDefault: false },
+
+      // أحواض فوق المصاطب المرتفعة
+      { id: 6, x: 13.5, y: 2.1, z: -3.6, unlockCost: 40, unlockedDefault: false },
+      { id: 7, x: 13.5, y: 2.1, z: -0.4, unlockCost: 50, unlockedDefault: false },
+      { id: 8, x: -13.5, y: 2.1, z: -3.6, unlockCost: 40, unlockedDefault: false },
+      { id: 9, x: -13.5, y: 2.1, z: -0.4, unlockCost: 50, unlockedDefault: false }
+    ];
+
+    const plots = [];
+
+    function initPlots() {
+      const savedMap = new Map();
+      if (Array.isArray(gameState.plots)) {
+        gameState.plots.forEach((sp) => savedMap.set(sp.id, sp));
       }
-      enemies = [];
 
-      const speedBoost = 1 + (lvl - 1) * 0.18;
-      const patrolSpecs = [
-        { ax: -14, az: -1.5, bx: 3.5, bz: -1.5, speed: 4.2 * speedBoost, phase: 0 },
-        { ax: 3.5, az: 5.5, bx: 15, bz: 5.5, speed: 4.5 * speedBoost, phase: 1.5 },
-        { ax: -3.5, az: -14, bx: 12, bz: -14, speed: 4.8 * speedBoost, phase: 3.0 }
-      ];
+      plotConfigs.forEach((cfg) => {
+        const saved = savedMap.get(cfg.id);
+        const unlocked = saved ? Boolean(saved.unlocked) : cfg.unlockedDefault;
+        const cropId = saved && saved.cropId ? saved.cropId : null;
+        const progress = saved && typeof saved.progress === 'number' ? Math.max(0, Math.min(1, saved.progress)) : 0;
 
-      if (lvl >= 2) {
-        patrolSpecs.push({ ax: -15, az: 6.5, bx: -1.5, bz: 6.5, speed: 5.0 * speedBoost, phase: 0.8 });
-      }
-      if (lvl >= 3) {
-        patrolSpecs.push({ ax: 15.5, az: -12, bx: 15.5, bz: 11, speed: 5.2 * speedBoost, phase: 2.2 });
-      }
-
-      patrolSpecs.forEach((p) => {
         const group = new THREE.Group();
-        const body = new THREE.Mesh(enemyBodyGeo, enemyBodyMat);
-        body.position.y = 0.6;
-        body.castShadow = true;
+        group.position.set(cfg.x, cfg.y, cfg.z);
 
-        const topCap = new THREE.Mesh(enemySpikeGeo, enemySpikeMat);
-        topCap.position.y = 1.45;
-        topCap.castShadow = true;
+        // قاعدة الحوض والتربة
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+        const soilMesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.24, 2.3), soilMat);
+        soilMesh.position.y = 0.12;
+        soilMesh.receiveShadow = true;
+        soilMesh.castShadow = true;
 
-        group.add(body, topCap);
-        group.position.set(p.ax, 0, p.az);
-        enemiesGroup.add(group);
+        // إطار يوضح حالة الفتح
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.6 });
+        const rimMesh = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.14, 2.46), rimMat);
+        rimMesh.position.y = 0.07;
 
-        enemies.push({
-          mesh: group,
-          ax: p.ax,
-          az: p.az,
-          bx: p.bx,
-          bz: p.bz,
-          speed: p.speed,
-          phase: p.phase,
-          radius: 0.65
+        // مجسم المحصول فوق الحوض
+        const cropMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+        const cropMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 1), cropMat);
+        cropMesh.position.y = 0.7;
+        cropMesh.visible = false;
+        cropMesh.castShadow = true;
+
+        // مؤشر حالة فوق الحوض (حلقة تضيء عند النضج أو تظهر قفلاً عند الإغلاق)
+        const statusMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+        const statusRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 20), statusMat);
+        statusRing.position.y = 1.65;
+
+        group.add(rimMesh, soilMesh, cropMesh, statusRing);
+        scene.add(group);
+
+        plots.push({
+          id: cfg.id,
+          x: cfg.x,
+          y: cfg.y,
+          z: cfg.z,
+          unlockCost: cfg.unlockCost,
+          unlocked,
+          cropId,
+          progress,
+          group,
+          soilMesh,
+          rimMesh,
+          cropMesh,
+          cropMat,
+          statusRing,
+          statusMat
         });
       });
     }
 
-    function applyThemeForLevel(lvl) {
-      const theme = skyThemes[(lvl - 1) % skyThemes.length];
-      scene.background.setHex(theme.bg);
-      scene.fog.color.setHex(theme.bg);
-      floorMat.color.setHex(theme.ground);
-      scene.remove(grid);
-      grid = new THREE.GridHelper(arenaHalfSize * 2, arenaHalfSize * 2, theme.grid, 0x1e293b);
-      grid.position.y = 0.01;
-      scene.add(grid);
+    initPlots();
+
+    // حساب الوقت المنقضي أثناء إغلاق الصفحة لتقدم النمو تلقائياً
+    function applyOfflineGrowth() {
+      const now = Date.now();
+      const elapsedSec = Math.max(0, (now - (gameState.lastSavedAt || now)) / 1000);
+      if (elapsedSec <= 0) return;
+      const mult = getGrowMultiplier();
+      plots.forEach((p) => {
+        if (p.unlocked && p.cropId && p.progress < 1) {
+          const crop = CROPS[p.cropId];
+          if (crop) {
+            const totalGrowTime = Math.max(1.2, crop.growSec * mult);
+            p.progress = Math.min(1, p.progress + elapsedSec / totalGrowTime);
+          }
+        }
+      });
     }
 
-    // 5. حالة اللعبة والصحة والمستويات
-    let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'level_clear' | 'game_over'
-    let level = 1;
-    let levelScore = 0;
-    let targetScore = 10;
-    let timeLeft = 65;
-    const maxLives = 3;
-    let lives = maxLives;
-    let invulnerableTimer = 0;
+    applyOfflineGrowth();
 
-    function configureLevel(lvl) {
-      level = lvl;
-      levelScore = 0;
-      targetScore = 10 + (lvl - 1) * 3;
-      timeLeft = Math.max(40, 65 - (lvl - 1) * 5);
-      invulnerableTimer = 0;
-      player.visible = true;
-      applyThemeForLevel(lvl);
-      buildPlatformsForLevel(lvl);
-      buildEnemiesForLevel(lvl);
-      updateHudTexts();
-    }
+    // تحديث الشكل البصري لمؤشر حالة كل حوض
+    function updatePlotVisuals(plot, elapsedTime) {
+      if (!plot.unlocked) {
+        plot.soilMesh.material.color.setHex(0x334155);
+        plot.rimMesh.material.color.setHex(0x64748b);
+        plot.cropMesh.visible = false;
+        plot.statusRing.visible = true;
+        plot.statusRing.position.y = 1.15;
+        plot.statusRing.rotation.x = 0;
+        plot.statusRing.rotation.y = elapsedTime * 1.5;
+        plot.statusMat.color.setHex(0xf87171);
+        return;
+      }
 
-    function updateHudTexts() {
-      livesEl.textContent = `القلوب: ${lives} / ${maxLives}`;
-      levelEl.textContent = `المستوى: ${level}`;
-      scoreEl.textContent = `النقاط: ${levelScore} / ${targetScore}`;
+      plot.rimMesh.material.color.setHex(0xa16207);
 
-      const pct = Math.min(100, Math.round((levelScore / targetScore) * 100));
-      progressFillEl.style.width = `${pct}%`;
+      if (!plot.cropId) {
+        plot.soilMesh.material.color.setHex(0x5c3a21);
+        plot.cropMesh.visible = false;
+        plot.statusRing.visible = false;
+        return;
+      }
 
-      const ceilTime = Math.max(0, Math.ceil(timeLeft));
-      timerEl.textContent = `الوقت: ${ceilTime}s`;
-      if (ceilTime <= 10 && gameState === 'playing') {
-        timerEl.classList.add('urgent');
+      const crop = CROPS[plot.cropId] || CROPS.wheat;
+      plot.soilMesh.material.color.setHex(0x3f2305);
+      plot.cropMesh.visible = true;
+      plot.cropMat.color.setHex(crop.color);
+
+      const isReady = plot.progress >= 1;
+      const scale = 0.25 + plot.progress * 0.85;
+      plot.cropMesh.scale.setScalar(scale);
+
+      if (isReady) {
+        // جاهز للحصاد: نبض واضح وتوهج أخضر/ذهبي فوق المحصول
+        const bob = Math.sin(elapsedTime * 5 + plot.id) * 0.14;
+        plot.cropMesh.position.y = 0.85 + bob;
+        plot.cropMesh.rotation.y += 2.2 * 0.016;
+        plot.cropMat.emissive.setHex(0x365314);
+        plot.statusRing.visible = true;
+        plot.statusRing.position.y = 1.75 + bob * 0.6;
+        plot.statusRing.rotation.x = Math.PI / 2;
+        plot.statusRing.scale.setScalar(1 + Math.sin(elapsedTime * 6) * 0.15);
+        plot.statusMat.color.setHex(0x4ade80);
       } else {
-        timerEl.classList.remove('urgent');
+        // قيد النمو
+        plot.cropMesh.position.y = 0.45 + plot.progress * 0.3;
+        plot.cropMat.emissive.setHex(0x000000);
+        plot.statusRing.visible = true;
+        plot.statusRing.position.y = 1.45;
+        plot.statusRing.rotation.x = 0;
+        plot.statusRing.rotation.y = 0;
+        plot.statusRing.scale.setScalar(0.65 + plot.progress * 0.45);
+        plot.statusMat.color.setHex(0xfacc15);
       }
     }
 
-    // اللاعب + مؤشر اتجاهي لأقرب نقطة
+    // اللاعب وتخصيص شكله ولونه
     const player = new THREE.Group();
-    const spawnPos = { x: 0, y: 0, z: 4.5 };
-    player.position.set(spawnPos.x, spawnPos.y, spawnPos.z);
+    player.position.set(0, 0, 5.5);
     scene.add(player);
 
-    const arrowPivot = new THREE.Group();
-    arrowPivot.position.set(0, 2.25, 0);
-    const arrowMesh = new THREE.Mesh(
-      new THREE.ConeGeometry(0.22, 0.55, 8),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a })
-    );
-    arrowMesh.rotation.x = Math.PI / 2;
-    arrowMesh.position.z = 0.75;
-    arrowPivot.add(arrowMesh);
-    scene.add(arrowPivot);
+    const classicGroup = new THREE.Group();
+    const scoutGroup = new THREE.Group();
 
+    const farmerMainMat = new THREE.MeshStandardMaterial({ color: gameState.farmerColor, roughness: 0.45 });
+    const farmerTrimMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 });
+    const farmerVisorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+
+    // شكل 1: مزارع كلاسيكي
+    const cBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.15, 0.9), farmerMainMat);
+    cBody.position.y = 0.58;
+    cBody.castShadow = true;
+    const cHat = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.14, 16), farmerTrimMat);
+    cHat.position.y = 1.22;
+    cHat.castShadow = true;
+    const cCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.28, 16), farmerTrimMat);
+    cCrown.position.y = 1.38;
+    cCrown.castShadow = true;
+    const cEyes = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.15), farmerVisorMat);
+    cEyes.position.set(0, 0.85, 0.44);
+    classicGroup.add(cBody, cHat, cCrown, cEyes);
+
+    // شكل 2: مزارع مستقبلي
+    const sBody = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 1.25, 12), farmerMainMat);
+    sBody.position.y = 0.62;
+    sBody.castShadow = true;
+    const sPack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.7, 0.3), farmerTrimMat);
+    sPack.position.set(0, 0.72, -0.45);
+    sPack.castShadow = true;
+    const sVisor = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.22, 0.2), farmerVisorMat);
+    sVisor.position.set(0, 0.92, 0.42);
+    scoutGroup.add(sBody, sPack, sVisor);
+
+    player.add(classicGroup, scoutGroup);
+
+    function applyFarmerAppearance() {
+      farmerMainMat.color.set(gameState.farmerColor);
+      classicGroup.visible = gameState.farmerStyle === 'classic';
+      scoutGroup.visible = gameState.farmerStyle === 'scout';
+    }
+
+    applyFarmerAppearance();
+    syncCustomizationUI();
+
+    // تحديد أقرب عنصر للتفاعل الذكي
+    function getNearestInteractable() {
+      const distToKiosk = Math.hypot(player.position.x - kioskPos.x, player.position.z - kioskPos.z);
+      if (distToKiosk < 3.2 && Math.abs(player.position.y) < 1.2) {
+        return { type: 'kiosk' };
+      }
+
+      let bestPlot = null;
+      let bestDist = 2.75;
+      for (const p of plots) {
+        const d = Math.hypot(player.position.x - p.x, player.position.z - p.z);
+        const dy = Math.abs(player.position.y - p.y);
+        if (d < bestDist && dy < 1.35) {
+          bestDist = d;
+          bestPlot = p;
+        }
+      }
+
+      if (bestPlot) {
+        return { type: 'plot', plot: bestPlot };
+      }
+      return null;
+    }
+
+    function updateInteractButtonLabel() {
+      if (inMenu) return;
+      const target = getNearestInteractable();
+      if (!target) {
+        interactBtn.textContent = 'تفاعل';
+        interactBtn.style.opacity = '0.75';
+        return;
+      }
+      interactBtn.style.opacity = '1';
+
+      if (target.type === 'kiosk') {
+        if (gameState.basket.length > 0) {
+          const totalValue = gameState.basket.reduce((sum, cid) => {
+            const c = CROPS[cid] || CROPS.wheat;
+            return sum + Math.round(c.sellPrice * getPriceMultiplier());
+          }, 0);
+          interactBtn.textContent = `بيع (+${totalValue})`;
+        } else {
+          interactBtn.textContent = 'السلة فارغة';
+        }
+        return;
+      }
+
+      const p = target.plot;
+      if (!p.unlocked) {
+        interactBtn.textContent = `فتح (${p.unlockCost})`;
+        return;
+      }
+      if (!p.cropId) {
+        const crop = CROPS[gameState.selectedCrop] || CROPS.wheat;
+        interactBtn.textContent = crop.seedCost > 0 ? `ازرع ${crop.name} (${crop.seedCost})` : `ازرع ${crop.name}`;
+        return;
+      }
+      if (p.progress >= 1) {
+        const crop = CROPS[p.cropId] || CROPS.wheat;
+        interactBtn.textContent = `احصد ${crop.name}`;
+      } else {
+        const pct = Math.floor(p.progress * 100);
+        interactBtn.textContent = `ينمو ${pct}%`;
+      }
+    }
+
+    function triggerInteract() {
+      if (inMenu) return;
+      ensureAudioContext();
+      const target = getNearestInteractable();
+      if (!target) {
+        showToast('اقترب من حوض زراعي أو من كشك البيع');
+        return;
+      }
+
+      if (target.type === 'kiosk') {
+        if (gameState.basket.length === 0) {
+          showToast('السلة فارغة، احصد المحاصيل أولاً');
+          return;
+        }
+        const earned = gameState.basket.reduce((sum, cid) => {
+          const c = CROPS[cid] || CROPS.wheat;
+          return sum + Math.round(c.sellPrice * getPriceMultiplier());
+        }, 0);
+        gameState.coins += earned;
+        const soldCount = gameState.basket.length;
+        gameState.basket = [];
+        playSellSound();
+        updateTopHud();
+        updateInteractButtonLabel();
+        saveGameState();
+        showToast(`تم بيع ${soldCount} محاصيل مقابل +${earned} عملة`);
+        return;
+      }
+
+      const p = target.plot;
+      if (!p.unlocked) {
+        if (gameState.coins < p.unlockCost) {
+          showToast(`تحتاج ${p.unlockCost} عملة لفتح هذا الحوض`);
+          return;
+        }
+        gameState.coins -= p.unlockCost;
+        p.unlocked = true;
+        playUpgradeSound();
+        updateTopHud();
+        updateInteractButtonLabel();
+        saveGameState();
+        showToast('تم فتح الحوض الجديد بنجاح');
+        return;
+      }
+
+      if (!p.cropId) {
+        const crop = CROPS[gameState.selectedCrop] || CROPS.wheat;
+        if (gameState.coins < crop.seedCost) {
+          showToast(`عملاتك غير كافية لبذور ${crop.name}`);
+          return;
+        }
+        gameState.coins -= crop.seedCost;
+        p.cropId = crop.id;
+        p.progress = 0;
+        playPlantSound();
+        updateTopHud();
+        updateInteractButtonLabel();
+        saveGameState();
+        showToast(`تمت زراعة ${crop.name}`);
+        return;
+      }
+
+      if (p.progress >= 1) {
+        const crop = CROPS[p.cropId] || CROPS.wheat;
+        gameState.basket.push(crop.id);
+        p.cropId = null;
+        p.progress = 0;
+        playHarvestSound();
+        updateTopHud();
+        updateInteractButtonLabel();
+        saveGameState();
+        showToast(`تم حصاد ${crop.name} وإضافته للسلة`);
+      } else {
+        showToast(`المحصول ينمو (${Math.floor(p.progress * 100)}%)`);
+      }
+    }
+
+    // ترقية مستوى المزرعة
+    upgradeBtn.addEventListener('click', () => {
+      ensureAudioContext();
+      const cost = getUpgradeCost(gameState.farmLevel);
+      if (gameState.coins < cost) {
+        showToast(`تحتاج ${cost} عملة لترقية المزرعة`);
+        return;
+      }
+      gameState.coins -= cost;
+      gameState.farmLevel += 1;
+      playUpgradeSound();
+      renderCropBar();
+      updateTopHud();
+      updateInteractButtonLabel();
+      saveGameState();
+      showToast(`ترقت المزرعة إلى المستوى ${gameState.farmLevel}`);
+    });
+
+    // أزرار شاشة البداية والقائمة
+    playBtn.addEventListener('click', () => {
+      ensureAudioContext();
+      inMenu = false;
+      startOverlay.style.display = 'none';
+      cropBar.style.display = 'flex';
+      renderCropBar();
+      updateTopHud();
+      updateInteractButtonLabel();
+    });
+
+    menuBtn.addEventListener('click', () => {
+      saveGameState();
+      inMenu = true;
+      startOverlay.style.display = 'flex';
+      cropBar.style.display = 'none';
+      syncCustomizationUI();
+    });
+
+    resetSaveBtn.addEventListener('click', () => {
+      ensureAudioContext();
+      gameState = structuredClone(defaultState);
+      localStorage.removeItem(SAVE_KEY);
+      plots.forEach((p, idx) => {
+        const cfg = plotConfigs[idx];
+        p.unlocked = cfg.unlockedDefault;
+        p.cropId = null;
+        p.progress = 0;
+      });
+      player.position.set(0, 0, 5.5);
+      applyFarmerAppearance();
+      syncCustomizationUI();
+      renderCropBar();
+      updateTopHud();
+      showToast('تمت إعادة ضبط المزرعة من البداية');
+    });
+
+    // القفز والجاذبية والتصادم مع المصاطب
     const playerRadius = 0.55;
     let verticalVelocity = 0;
     let isGrounded = true;
     const gravity = -24;
-    const jumpSpeed = 10.2; // قفزة أعلى لتناسب المنصات المتدرجة
+    const jumpSpeed = 9.8;
 
     function triggerJump() {
-      if (gameState !== 'playing') return;
+      if (inMenu) return;
+      ensureAudioContext();
       if (isGrounded) {
         verticalVelocity = jumpSpeed;
         isGrounded = false;
@@ -808,254 +1289,88 @@
       }
     }
 
-    let usingFallback = true;
-    const fallbackGroup = new THREE.Group();
-    const bodyMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1, 1.2, 1),
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 })
-    );
-    bodyMesh.position.y = 0.6;
-    bodyMesh.castShadow = true;
-    const visorMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.6, 0.25, 0.2),
-      new THREE.MeshStandardMaterial({ color: 0xffffff })
-    );
-    visorMesh.position.set(0, 0.9, 0.48);
-    visorMesh.castShadow = true;
-    fallbackGroup.add(bodyMesh, visorMesh);
-    player.add(fallbackGroup);
-
-    let mixer = null;
-    const actions = { idle: null, move: null };
-    let activeAction = null;
-
-    function switchAnimation(nextAction, duration = 0.2) {
-      if (!nextAction || activeAction === nextAction) return;
-      nextAction.reset().play();
-      if (activeAction) activeAction.crossFadeTo(nextAction, duration, true);
-      activeAction = nextAction;
-    }
-
-    const loader = new GLTFLoader();
-    loader.load(
-      './player.glb',
-      (gltf) => {
-        player.remove(fallbackGroup);
-        usingFallback = false;
-        const model = gltf.scene;
-        model.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
+    function resolveHorizontalCollisions(prevY) {
+      for (const pf of platforms) {
+        if (prevY >= pf.height - 0.05) continue;
+        const cx = Math.max(pf.minX, Math.min(player.position.x, pf.maxX));
+        const cz = Math.max(pf.minZ, Math.min(player.position.z, pf.maxZ));
+        const dx = player.position.x - cx;
+        const dz = player.position.z - cz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < playerRadius * playerRadius) {
+          const dist = Math.sqrt(dSq);
+          if (dist > 0.0001) {
+            const overlap = playerRadius - dist;
+            player.position.x += (dx / dist) * overlap;
+            player.position.z += (dz / dist) * overlap;
+          } else {
+            player.position.z += playerRadius;
           }
-        });
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        if (size.y > 0) model.scale.setScalar(1.6 / size.y);
-        box.setFromObject(model);
-        model.position.y -= box.min.y;
-        player.add(model);
-
-        if (gltf.animations && gltf.animations.length > 0) {
-          mixer = new THREE.AnimationMixer(model);
-          const clips = gltf.animations;
-          const idleClip = clips.find((c) => /idle|stand|wait|breath/i.test(c.name)) || clips[0];
-          const moveClip = clips.find((c) => /run|walk|move/i.test(c.name)) || clips.find((c) => c !== idleClip) || clips[0];
-          actions.idle = mixer.clipAction(idleClip);
-          actions.move = mixer.clipAction(moveClip);
-          activeAction = actions.idle;
-          activeAction.play();
-        }
-      },
-      undefined,
-      () => {}
-    );
-
-    // النقاط الذهبية فوق المنصات وعلى الأرض
-    const coinGeo = new THREE.OctahedronGeometry(0.55, 0);
-    const coinMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0x713f12,
-      roughness: 0.25
-    });
-
-    function relocateCoin(coin) {
-      // 70% من النقاط تظهر فوق المنصات المرتفعة لتطوير نمط اللعب
-      if (obstacles.length > 0 && Math.random() < 0.7) {
-        const chosenPlatform = obstacles[Math.floor(Math.random() * obstacles.length)];
-        const marginX = Math.max(0.2, chosenPlatform.w * 0.25);
-        const marginZ = Math.max(0.2, chosenPlatform.d * 0.25);
-        const rx = chosenPlatform.x + (Math.random() * 2 - 1) * marginX;
-        const rz = chosenPlatform.z + (Math.random() * 2 - 1) * marginZ;
-        coin.baseY = chosenPlatform.height + 0.95;
-        coin.mesh.position.set(rx, coin.baseY, rz);
-        return;
-      }
-
-      let rx = 0;
-      let rz = 0;
-      for (let attempt = 0; attempt < 30; attempt++) {
-        rx = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
-        rz = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
-        const insideObstacle = obstacles.some(
-          (ob) => rx > ob.minX - 1.2 && rx < ob.maxX + 1.2 && rz > ob.minZ - 1.2 && rz < ob.maxZ + 1.2
-        );
-        if (!insideObstacle && Math.hypot(rx - player.position.x, rz - player.position.z) > 3.5) {
-          break;
         }
       }
-      coin.baseY = 1.05;
-      coin.mesh.position.set(rx, coin.baseY, rz);
+      const limit = arenaHalf - playerRadius;
+      player.position.x = Math.max(-limit, Math.min(limit, player.position.x));
+      player.position.z = Math.max(-limit, Math.min(limit, player.position.z));
     }
 
-    function createCoin() {
-      const mesh = new THREE.Mesh(coinGeo, coinMat);
-      mesh.castShadow = true;
-      scene.add(mesh);
-      const coin = { mesh, baseY: 1.05, phase: Math.random() * Math.PI * 2 };
-      relocateCoin(coin);
-      return coin;
-    }
-
-    configureLevel(1);
-    const coins = [createCoin(), createCoin(), createCoin(), createCoin(), createCoin()];
-
-    function resetPlayerPosition() {
-      verticalVelocity = 0;
-      isGrounded = true;
-      player.position.set(spawnPos.x, spawnPos.y, spawnPos.z);
-      player.rotation.y = 0;
-    }
-
-    function startLevel(targetLvl, resetRun = false) {
-      ensureAudioContext();
-      if (resetRun) {
-        totalScore = 0;
-        lives = maxLives;
+    function getGroundHeightAt(x, z, currentY) {
+      let groundY = 0;
+      for (const pf of platforms) {
+        const withinX = x >= pf.minX - playerRadius * 0.6 && x <= pf.maxX + playerRadius * 0.6;
+        const withinZ = z >= pf.minZ - playerRadius * 0.6 && z <= pf.maxZ + playerRadius * 0.6;
+        if (withinX && withinZ && currentY >= pf.height - 0.25) {
+          if (pf.height > groundY) groundY = pf.height;
+        }
       }
-      configureLevel(targetLvl);
-      resetPlayerPosition();
-      coins.forEach((c) => relocateCoin(c));
-      gameState = 'playing';
-      pauseBtn.textContent = 'إيقاف';
-      overlayEl.style.display = 'none';
-      updateHudTexts();
+      return groundY;
     }
 
-    function openLevelClearOverlay() {
-      gameState = 'level_clear';
-      timerEl.classList.remove('urgent');
-      playLevelClearSound();
-      overlayEl.style.display = 'flex';
-      overlayBadgeEl.textContent = `إنجاز المستوى ${level}`;
-      overlayTitleEl.textContent = `أحسنت! اكتمل المستوى ${level}`;
-      overlayDescEl.textContent = `جمعت ${targetScore} نقاط وتبقى لديك ${Math.max(0, Math.ceil(timeLeft))} ثانية. مجموع نقاطك: ${totalScore}.`;
-      primaryBtn.textContent = `الانتقال للمستوى ${level + 1}`;
-      secondaryBtn.style.display = 'block';
-      secondaryBtn.textContent = 'إعادة اللعب من المستوى 1';
-    }
-
-    function openGameOverOverlay(reasonText) {
-      gameState = 'game_over';
-      timerEl.classList.remove('urgent');
-      playGameOverSound();
-      overlayEl.style.display = 'flex';
-      overlayBadgeEl.textContent = 'نهاية الجولة';
-      overlayTitleEl.textContent = reasonText;
-      overlayDescEl.textContent = `وصلت إلى المستوى ${level} وحققت مجموع ${totalScore} نقطة.`;
-      primaryBtn.textContent = 'ابدأ محاولة جديدة';
-      secondaryBtn.style.display = 'none';
-    }
-
-    function togglePause() {
-      if (gameState === 'playing') {
-        gameState = 'paused';
-        pauseBtn.textContent = 'استكمال';
-        overlayEl.style.display = 'flex';
-        overlayBadgeEl.textContent = `المستوى ${level}`;
-        overlayTitleEl.textContent = 'اللعبة متوقفة مؤقتاً';
-        overlayDescEl.textContent = `القلوب المتبقية: ${lives} | النقاط في المستوى: ${levelScore}/${targetScore}`;
-        primaryBtn.textContent = 'متابعة اللعب';
-        secondaryBtn.style.display = 'block';
-        secondaryBtn.textContent = 'إعادة من المستوى 1';
-      } else if (gameState === 'paused') {
-        gameState = 'playing';
-        pauseBtn.textContent = 'إيقاف';
-        overlayEl.style.display = 'none';
-      }
-    }
-
-    pauseBtn.addEventListener('click', togglePause);
-
-    primaryBtn.addEventListener('click', () => {
-      if (gameState === 'menu') {
-        startLevel(1, true);
-      } else if (gameState === 'paused') {
-        togglePause();
-      } else if (gameState === 'level_clear') {
-        startLevel(level + 1, false);
-      } else if (gameState === 'game_over') {
-        startLevel(1, true);
-      }
-    });
-
-    secondaryBtn.addEventListener('click', () => {
-      startLevel(1, true);
-    });
-
-    // الكاميرا المدارية + زر إعادة ضبط الكاميرا خلف اللاعب
+    // التحكم بالكاميرا والعصا والأزرار
     let camYaw = 0;
     let camPitch = 0.44;
-    const camDistance = 8.8;
+    const camDistance = 8.5;
     const touchSensitivity = 0.0065;
     let cameraTouchId = null;
     let lastCamX = 0;
     let lastCamY = 0;
 
-    function recenterCameraBehindPlayer() {
+    function applyCameraDelta(dx, dy) {
+      if (inMenu) return;
+      camYaw -= dx * touchSensitivity;
+      camPitch = Math.max(0.14, Math.min(1.22, camPitch + dy * touchSensitivity));
+    }
+
+    camResetBtn.addEventListener('click', () => {
       camYaw = player.rotation.y + Math.PI;
       camPitch = 0.44;
-    }
-
-    camResetBtn.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      recenterCameraBehindPlayer();
-    }, { passive: false });
-    camResetBtn.addEventListener('mousedown', recenterCameraBehindPlayer);
-
-    function applyCameraDelta(deltaX, deltaY) {
-      if (gameState !== 'playing') return;
-      camYaw -= deltaX * touchSensitivity;
-      camPitch = Math.max(0.14, Math.min(1.25, camPitch + deltaY * touchSensitivity));
-    }
+    });
 
     cameraZone.addEventListener('touchstart', (e) => {
       ensureAudioContext();
       e.preventDefault();
       if (cameraTouchId === null) {
-        const touch = e.changedTouches[0];
-        cameraTouchId = touch.identifier;
-        lastCamX = touch.clientX;
-        lastCamY = touch.clientY;
+        const t = e.changedTouches[0];
+        cameraTouchId = t.identifier;
+        lastCamX = t.clientX;
+        lastCamY = t.clientY;
       }
     }, { passive: false });
 
     cameraZone.addEventListener('touchmove', (e) => {
       e.preventDefault();
-      for (const touch of e.changedTouches) {
-        if (touch.identifier === cameraTouchId) {
-          applyCameraDelta(touch.clientX - lastCamX, touch.clientY - lastCamY);
-          lastCamX = touch.clientX;
-          lastCamY = touch.clientY;
+      for (const t of e.changedTouches) {
+        if (t.identifier === cameraTouchId) {
+          applyCameraDelta(t.clientX - lastCamX, t.clientY - lastCamY);
+          lastCamX = t.clientX;
+          lastCamY = t.clientY;
           break;
         }
       }
     }, { passive: false });
 
     function endCameraTouch(e) {
-      for (const touch of e.changedTouches) {
-        if (touch.identifier === cameraTouchId) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === cameraTouchId) {
           cameraTouchId = null;
           break;
         }
@@ -1067,7 +1382,7 @@
     let isMouseDragging = false;
     window.addEventListener('mousedown', (e) => {
       ensureAudioContext();
-      if (e.target.closest('#overlay-card') || e.target.closest('.hud-btn') || e.target.closest('#right-controls')) return;
+      if (e.target.closest('#start-card') || e.target.closest('.hud-btn') || e.target.closest('#right-actions') || e.target.closest('#crop-bar')) return;
       isMouseDragging = true;
       lastCamX = e.clientX;
       lastCamY = e.clientY;
@@ -1080,16 +1395,12 @@
     });
     window.addEventListener('mouseup', () => { isMouseDragging = false; });
 
-    // التحكم بالحركة والقفز
     const moveInput = { x: 0, z: 0 };
     const keys = { up: false, down: false, left: false, right: false };
-    const maxMoveSpeed = 6.4;
+    const maxMoveSpeed = 6.2;
 
-    jumpBtn.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      triggerJump();
-    }, { passive: false });
-    jumpBtn.addEventListener('mousedown', triggerJump);
+    interactBtn.addEventListener('click', triggerInteract);
+    jumpBtn.addEventListener('click', triggerJump);
 
     window.addEventListener('keydown', (e) => {
       ensureAudioContext();
@@ -1097,8 +1408,7 @@
       if (e.key === 's' || e.key === 'ArrowDown') keys.down = true;
       if (e.key === 'a' || e.key === 'ArrowLeft') keys.left = true;
       if (e.key === 'd' || e.key === 'ArrowRight') keys.right = true;
-      if (e.key === 'c' || e.key === 'C') recenterCameraBehindPlayer();
-      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
+      if (e.key === 'e' || e.key === 'E') triggerInteract();
       if (e.code === 'Space') {
         e.preventDefault();
         triggerJump();
@@ -1112,16 +1422,16 @@
     });
 
     let joystickTouchId = null;
-    const maxRadius = 42;
+    const maxRadius = 40;
 
     function updateJoystickFromPoint(clientX, clientY) {
       const rect = joystickZone.getBoundingClientRect();
       let dx = clientX - (rect.left + rect.width / 2);
       let dy = clientY - (rect.top + rect.height / 2);
-      const distance = Math.hypot(dx, dy);
-      if (distance > maxRadius) {
-        dx = (dx / distance) * maxRadius;
-        dy = (dy / distance) * maxRadius;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
       }
       joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
       moveInput.x = dx / maxRadius;
@@ -1139,25 +1449,25 @@
       ensureAudioContext();
       e.preventDefault();
       if (joystickTouchId === null) {
-        const touch = e.changedTouches[0];
-        joystickTouchId = touch.identifier;
-        updateJoystickFromPoint(touch.clientX, touch.clientY);
+        const t = e.changedTouches[0];
+        joystickTouchId = t.identifier;
+        updateJoystickFromPoint(t.clientX, t.clientY);
       }
     }, { passive: false });
 
     joystickZone.addEventListener('touchmove', (e) => {
       e.preventDefault();
-      for (const touch of e.changedTouches) {
-        if (touch.identifier === joystickTouchId) {
-          updateJoystickFromPoint(touch.clientX, touch.clientY);
+      for (const t of e.changedTouches) {
+        if (t.identifier === joystickTouchId) {
+          updateJoystickFromPoint(t.clientX, t.clientY);
           break;
         }
       }
     }, { passive: false });
 
     function endJoystickTouch(e) {
-      for (const touch of e.changedTouches) {
-        if (touch.identifier === joystickTouchId) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joystickTouchId) {
           resetJoystick();
           break;
         }
@@ -1172,232 +1482,118 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    function resolveHorizontalCollisions(prevY) {
-      for (const ob of obstacles) {
-        if (prevY >= ob.height - 0.05) continue;
-        const closestX = Math.max(ob.minX, Math.min(player.position.x, ob.maxX));
-        const closestZ = Math.max(ob.minZ, Math.min(player.position.z, ob.maxZ));
-        const dx = player.position.x - closestX;
-        const dz = player.position.z - closestZ;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < playerRadius * playerRadius) {
-          const dist = Math.sqrt(distSq);
-          if (dist > 0.0001) {
-            const overlap = playerRadius - dist;
-            player.position.x += (dx / dist) * overlap;
-            player.position.z += (dz / dist) * overlap;
-          } else {
-            player.position.z += playerRadius;
-          }
-        }
-      }
-      const limit = arenaHalfSize - playerRadius;
-      player.position.x = Math.max(-limit, Math.min(limit, player.position.x));
-      player.position.z = Math.max(-limit, Math.min(limit, player.position.z));
-    }
+    window.addEventListener('beforeunload', saveGameState);
 
-    function getGroundHeightAt(x, z, currentY) {
-      let groundY = 0;
-      for (const ob of obstacles) {
-        const withinX = x >= ob.minX - playerRadius * 0.65 && x <= ob.maxX + playerRadius * 0.65;
-        const withinZ = z >= ob.minZ - playerRadius * 0.65 && z <= ob.maxZ + playerRadius * 0.65;
-        if (withinX && withinZ && currentY >= ob.height - 0.25) {
-          if (ob.height > groundY) groundY = ob.height;
-        }
-      }
-      return groundY;
-    }
-
-    function handlePlayerHitByEnemy() {
-      if (invulnerableTimer > 0 || gameState !== 'playing') return;
-      lives -= 1;
-      updateHudTexts();
-
-      if (lives <= 0) {
-        openGameOverOverlay('نفدت القلوب!');
-        return;
-      }
-
-      playHitSound();
-      invulnerableTimer = 2.0;
-      resetPlayerPosition();
-    }
-
-    let walkBobTime = 0;
     let elapsed = 0;
+    let walkBob = 0;
+    let autosaveTimer = 0;
+
+    renderCropBar();
+    updateTopHud();
 
     function animate() {
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
+      elapsed += delta;
 
-      if (gameState === 'playing') {
-        elapsed += delta;
-        timeLeft -= delta;
-        updateHudTexts();
-
-        if (timeLeft <= 0) {
-          timeLeft = 0;
-          updateHudTexts();
-          openGameOverOverlay('انتهى الوقت!');
+      // تحديث نمو المحاصيل في الأحواض
+      const growMult = getGrowMultiplier();
+      let anyGrowing = false;
+      for (const p of plots) {
+        if (p.unlocked && p.cropId && p.progress < 1) {
+          const crop = CROPS[p.cropId] || CROPS.wheat;
+          const totalTime = Math.max(1.2, crop.growSec * growMult);
+          p.progress = Math.min(1, p.progress + delta / totalTime);
+          anyGrowing = true;
         }
+        updatePlotVisuals(p, elapsed);
+      }
 
-        if (invulnerableTimer > 0) {
-          invulnerableTimer -= delta;
-          player.visible = Math.floor(invulnerableTimer * 12) % 2 === 0;
-          if (invulnerableTimer <= 0) {
-            invulnerableTimer = 0;
-            player.visible = true;
-          }
+      if (anyGrowing) {
+        autosaveTimer += delta;
+        if (autosaveTimer >= 3) {
+          autosaveTimer = 0;
+          saveGameState();
         }
       }
 
-      let inputX = 0;
-      let inputZ = 0;
-
-      if (gameState === 'playing') {
+      // حركة اللاعب
+      let ix = 0;
+      let iz = 0;
+      if (!inMenu) {
         if (isTouchDevice) {
-          inputX = moveInput.x;
-          inputZ = moveInput.z;
+          ix = moveInput.x;
+          iz = moveInput.z;
         } else {
-          if (keys.up) inputZ -= 1;
-          if (keys.down) inputZ += 1;
-          if (keys.left) inputX -= 1;
-          if (keys.right) inputX += 1;
-          const len = Math.hypot(inputX, inputZ);
-          if (len > 0) { inputX /= len; inputZ /= len; }
+          if (keys.up) iz -= 1;
+          if (keys.down) iz += 1;
+          if (keys.left) ix -= 1;
+          if (keys.right) ix += 1;
+          const len = Math.hypot(ix, iz);
+          if (len > 0) { ix /= len; iz /= len; }
         }
       }
 
-      const inputMagnitude = Math.min(1, Math.hypot(inputX, inputZ));
-      const isMoving = inputMagnitude > 0.06;
+      const mag = Math.min(1, Math.hypot(ix, iz));
+      const isMoving = mag > 0.06;
       const prevY = player.position.y;
 
       if (isMoving) {
-        const sinYaw = Math.sin(camYaw);
-        const cosYaw = Math.cos(camYaw);
-        const worldVx = inputX * cosYaw + inputZ * sinYaw;
-        const worldVz = -inputX * sinYaw + inputZ * cosYaw;
+        const sinY = Math.sin(camYaw);
+        const cosY = Math.cos(camYaw);
+        const wVx = ix * cosY + iz * sinY;
+        const wVz = -ix * sinY + iz * cosY;
 
-        player.position.x += worldVx * maxMoveSpeed * delta;
-        player.position.z += worldVz * maxMoveSpeed * delta;
+        player.position.x += wVx * maxMoveSpeed * delta;
+        player.position.z += wVz * maxMoveSpeed * delta;
 
-        const targetAngle = Math.atan2(worldVx, worldVz);
-        let angleDiff = targetAngle - player.rotation.y;
-        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-        player.rotation.y += angleDiff * Math.min(1, 14 * delta);
+        const targetAngle = Math.atan2(wVx, wVz);
+        let diff = targetAngle - player.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        player.rotation.y += diff * Math.min(1, 14 * delta);
+
+        walkBob += delta * 14 * mag;
+        player.position.y += Math.abs(Math.sin(walkBob)) * 0.03;
       }
 
       resolveHorizontalCollisions(prevY);
 
-      if (gameState === 'playing') {
-        verticalVelocity += gravity * delta;
-        player.position.y += verticalVelocity * delta;
+      verticalVelocity += gravity * delta;
+      player.position.y += verticalVelocity * delta;
 
-        const supportY = getGroundHeightAt(player.position.x, player.position.z, prevY);
-        if (player.position.y <= supportY && verticalVelocity <= 0) {
-          player.position.y = supportY;
-          verticalVelocity = 0;
-          isGrounded = true;
-        } else {
-          isGrounded = false;
-        }
-      }
-
-      if (isMoving && isGrounded) {
-        if (actions.move) {
-          switchAnimation(actions.move);
-          actions.move.timeScale = 0.65 + inputMagnitude * 0.65;
-        }
-        if (usingFallback) {
-          walkBobTime += delta * 14 * inputMagnitude;
-          fallbackGroup.position.y = Math.abs(Math.sin(walkBobTime)) * 0.14;
-          fallbackGroup.rotation.z = Math.sin(walkBobTime) * 0.07;
-        }
+      const supportY = getGroundHeightAt(player.position.x, player.position.z, prevY);
+      if (player.position.y <= supportY && verticalVelocity <= 0) {
+        player.position.y = supportY;
+        verticalVelocity = 0;
+        isGrounded = true;
       } else {
-        if (actions.idle) switchAnimation(actions.idle);
-        if (usingFallback) {
-          fallbackGroup.position.y *= 0.8;
-          fallbackGroup.rotation.z *= 0.8;
-        }
+        isGrounded = false;
       }
 
-      if (mixer && gameState === 'playing') mixer.update(delta);
-
-      // تحديث حركة الأعداء وكشف التصادم مع اللاعب
-      for (const enemy of enemies) {
-        if (gameState === 'playing') {
-          const distSpan = Math.max(0.1, Math.hypot(enemy.bx - enemy.ax, enemy.bz - enemy.az));
-          const t = (Math.sin(elapsed * (enemy.speed / distSpan) * 2 + enemy.phase) + 1) * 0.5;
-          enemy.mesh.position.x = enemy.ax + (enemy.bx - enemy.ax) * t;
-          enemy.mesh.position.z = enemy.az + (enemy.bz - enemy.az) * t;
-          enemy.mesh.rotation.y += 3.5 * delta;
-
-          const horizontalDist = Math.hypot(
-            enemy.mesh.position.x - player.position.x,
-            enemy.mesh.position.z - player.position.z
-          );
-          if (horizontalDist < enemy.radius + playerRadius && player.position.y < 1.35) {
-            handlePlayerHitByEnemy();
-          }
-        }
+      if (!inMenu) {
+        updateInteractButtonLabel();
       }
 
-      // حركة النقاط وكشف جمعها + تتبع أقرب نقطة
-      let nearestCoin = null;
-      let nearestDist = Infinity;
-
-      for (const coin of coins) {
-        coin.mesh.rotation.y += 2.2 * delta;
-        coin.mesh.position.y = coin.baseY + Math.sin(elapsed * 3 + coin.phase) * 0.16;
-
-        const distToPlayer = Math.hypot(
-          coin.mesh.position.x - player.position.x,
-          coin.mesh.position.z - player.position.z
+      // الكاميرا (في شاشة البداية تدور بلطف حول المزارع لمعاينة الشكل واللون)
+      if (inMenu) {
+        const menuAngle = elapsed * 0.45;
+        camera.position.set(
+          player.position.x + Math.sin(menuAngle) * 4.2,
+          player.position.y + 1.85,
+          player.position.z + Math.cos(menuAngle) * 4.2
         );
-        if (distToPlayer < nearestDist) {
-          nearestDist = distToPlayer;
-          nearestCoin = coin;
-        }
-
-        if (gameState === 'playing') {
-          const verticalDiff = Math.abs(coin.mesh.position.y - (player.position.y + 0.85));
-          if (distToPlayer < playerRadius + 0.75 && verticalDiff < 1.35) {
-            levelScore += 1;
-            totalScore += 1;
-            updateBestScore(totalScore);
-            updateHudTexts();
-            relocateCoin(coin);
-
-            if (levelScore >= targetScore) {
-              openLevelClearOverlay();
-            } else {
-              playCoinSound();
-            }
-          }
-        }
-      }
-
-      if (nearestCoin && gameState === 'playing') {
-        arrowPivot.visible = true;
-        arrowPivot.position.set(player.position.x, player.position.y + 2.25, player.position.z);
-        const dx = nearestCoin.mesh.position.x - player.position.x;
-        const dz = nearestCoin.mesh.position.z - player.position.z;
-        arrowPivot.rotation.y = Math.atan2(dx, dz);
+        camera.lookAt(player.position.x, player.position.y + 0.9, player.position.z);
       } else {
-        arrowPivot.visible = false;
+        const hDist = camDistance * Math.cos(camPitch);
+        const vOff = camDistance * Math.sin(camPitch);
+        camera.position.set(
+          player.position.x + hDist * Math.sin(camYaw),
+          player.position.y + 1.2 + vOff,
+          player.position.z + hDist * Math.cos(camYaw)
+        );
+        camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
       }
-
-      // تحديث الكاميرا
-      const horizontalDist = camDistance * Math.cos(camPitch);
-      const verticalOffset = camDistance * Math.sin(camPitch);
-
-      camera.position.set(
-        player.position.x + horizontalDist * Math.sin(camYaw),
-        player.position.y + 1.2 + verticalOffset,
-        player.position.z + horizontalDist * Math.cos(camYaw)
-      );
-      camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
 
       renderer.render(scene, camera);
     }
