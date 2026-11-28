@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة ويب 3D - تشخيص وتشغيل</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #111;
+      color: #fff;
+      touch-action: none;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    canvas {
+      display: block;
+    }
+    #device-badge {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      pointer-events: none;
+    }
+    #error-box {
+      position: fixed;
+      top: 56px;
+      right: 14px;
+      left: 14px;
+      z-index: 25;
+      background: rgba(180, 25, 25, 0.9);
+      border: 1px solid #ff7675;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      white-space: pre-wrap;
+    }
+    #camera-zone {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 55%;
+      height: 100%;
+      z-index: 10;
+      touch-action: none;
+    }
+    #joystick-zone {
+      position: fixed;
+      left: 26px;
+      bottom: 26px;
+      width: 140px;
+      height: 140px;
+      z-index: 15;
+      display: none;
+      touch-action: none;
+    }
+    #joystick-base {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-sizing: border-box;
+    }
+    #joystick-knob {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(0, 210, 255, 0.85);
+      border: 2px solid #ffffff;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+    }
+    #desktop-hint {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(0, 0, 0, 0.65);
+      color: #ddd;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="device-badge">جاري تحديد الجهاز...</div>
+  <div id="error-box"></div>
+  <div id="camera-zone"></div>
+
+  <div id="joystick-zone" aria-label="عصا التحكم">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <div id="desktop-hint">استخدم WASD للتحرك واسحب بالفأرة لتدوير الكاميرا</div>
+
+  <script type="module">
+    const badgeEl = document.getElementById('device-badge');
+    const errorBox = document.getElementById('error-box');
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    const cameraZone = document.getElementById('camera-zone');
+    const desktopHint = document.getElementById('desktop-hint');
+
+    function showError(msg) {
+      errorBox.style.display = 'block';
+      errorBox.textContent = msg;
+    }
+
+    window.addEventListener('error', (e) => {
+      showError('خطأ في الصفحة: ' + (e.message || 'خطأ غير معروف'));
+    });
+
+    window.addEventListener('unhandledrejection', (e) => {
+      showError('فشل تحميل أو تنفيذ: ' + (e.reason?.message || e.reason || 'سبب غير معروف'));
+    });
+
+    function detectDeviceType() {
+      const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const minSide = Math.min(window.innerWidth, window.innerHeight);
+
+      if (hasTouch || isCoarsePointer) {
+        return minSide >= 600 ? 'tablet' : 'mobile';
+      }
+      return 'desktop';
+    }
+
+    const deviceType = detectDeviceType();
+    const isTouchDevice = (deviceType === 'tablet' || deviceType === 'mobile');
+    const deviceLabel = deviceType === 'tablet' ? 'تابلت' : (deviceType === 'mobile' ? 'هاتف' : 'كمبيوتر');
+
+    if (isTouchDevice) {
+      joystickZone.style.display = 'block';
+    } else {
+      desktopHint.style.display = 'block';
+    }
+    badgeEl.textContent = `الجهاز: ${deviceLabel} | جاري تحميل المكتبة...`;
+
+    async function loadThreeModules() {
+      try {
+        const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+        const { GLTFLoader } = await import('https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+        return { THREE, GLTFLoader };
+      } catch (e1) {
+        badgeEl.textContent = `الجهاز: ${deviceLabel} | تجربة مصدر بديل...`;
+        const THREE = await import('https://esm.sh/three@0.160.0');
+        const { GLTFLoader } = await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+        return { THREE, GLTFLoader };
+      }
+    }
+
+    let THREE, GLTFLoader;
+    try {
+      ({ THREE, GLTFLoader } = await loadThreeModules());
+    } catch (err) {
+      badgeEl.textContent = `الجهاز: ${deviceLabel} | فشل تحميل Three.js`;
+      showError('تعذر تحميل مكتبة Three.js من الإنترنت. تأكد من الاتصال أو من عدم حجب روابط المكتبات في الشبكة.\nالتفاصيل: ' + (err?.message || err));
+      throw err;
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1a2e);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+    } catch (glErr) {
+      badgeEl.textContent = `الجهاز: ${deviceLabel} | WebGL متوقف`;
+      showError('المتصفح أو الجهاز لا يدعم WebGL حالياً أو تم تعطيله.');
+      throw glErr;
+    }
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, deviceType === 'tablet' ? 1.75 : 2));
+    document.body.appendChild(renderer.domElement);
+    badgeEl.textContent = `الجهاز: ${deviceLabel} | جاهز`;
+
+    const clock = new THREE.Clock();
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(5, 10, 7);
+    scene.add(dirLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(50, 50),
+      new THREE.MeshStandardMaterial({ color: 0x2a2a40 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(50, 50, 0x4e4e7a, 0x333355);
+    scene.add(grid);
+
+    const pillarGeo = new THREE.BoxGeometry(1, 3, 1);
+    const pillarColors = [0xff5e57, 0x0be881, 0xffdd59, 0x3c40c6];
+    [
+      [-10, 1.5, -10],
+      [10, 1.5, -10],
+      [-10, 1.5, 10],
+      [10, 1.5, 10]
+    ].forEach((pos, idx) => {
+      const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshStandardMaterial({ color: pillarColors[idx] }));
+      pillar.position.set(...pos);
+      scene.add(pillar);
+    });
+
+    const player = new THREE.Group();
+    scene.add(player);
+
+    let usingFallback = true;
+    const fallbackGroup = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1.2, 1),
+      new THREE.MeshStandardMaterial({ color: 0x00d2ff })
+    );
+    bodyMesh.position.y = 0.6;
+    const visorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.25, 0.2),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    visorMesh.position.set(0, 0.9, 0.48);
+    fallbackGroup.add(bodyMesh, visorMesh);
+    player.add(fallbackGroup);
+
+    let mixer = null;
+    const actions = { idle: null, move: null };
+    let activeAction = null;
+
+    function switchAnimation(nextAction, duration = 0.22) {
+      if (!nextAction || activeAction === nextAction) return;
+      nextAction.reset().play();
+      if (activeAction) activeAction.crossFadeTo(nextAction, duration, true);
+      activeAction = nextAction;
+    }
+
+    const loader = new GLTFLoader();
+    loader.load(
+      './player.glb',
+      (gltf) => {
+        player.remove(fallbackGroup);
+        usingFallback = false;
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        if (size.y > 0) model.scale.setScalar(1.6 / size.y);
+        box.setFromObject(model);
+        model.position.y -= box.min.y;
+        player.add(model);
+
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(model);
+          const clips = gltf.animations;
+          const idleClip = clips.find((c) => /idle|stand|wait|breath/i.test(c.name)) || clips[0];
+          const moveClip = clips.find((c) => /run|walk|move/i.test(c.name)) || clips.find((c) => c !== idleClip) || clips[0];
+          actions.idle = mixer.clipAction(idleClip);
+          actions.move = mixer.clipAction(moveClip);
+          activeAction = actions.idle;
+          activeAction.play();
+        }
+      },
+      undefined,
+      () => {}
+    );
+
+    let camYaw = 0;
+    let camPitch = 0.42;
+    const camDistance = 8.5;
+    const touchSensitivity = 0.0065;
+    let cameraTouchId = null;
+    let lastCamX = 0;
+    let lastCamY = 0;
+
+    function applyCameraDelta(deltaX, deltaY) {
+      camYaw -= deltaX * touchSensitivity;
+      camPitch = Math.max(0.12, Math.min(1.25, camPitch + deltaY * touchSensitivity));
+    }
+
+    cameraZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (cameraTouchId === null) {
+        const touch = e.changedTouches[0];
+        cameraTouchId = touch.identifier;
+        lastCamX = touch.clientX;
+        lastCamY = touch.clientY;
+      }
+    }, { passive: false });
+
+    cameraZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === cameraTouchId) {
+          applyCameraDelta(touch.clientX - lastCamX, touch.clientY - lastCamY);
+          lastCamX = touch.clientX;
+          lastCamY = touch.clientY;
+          break;
+        }
+      }
+    }, { passive: false });
+
+    function endCameraTouch(e) {
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === cameraTouchId) {
+          cameraTouchId = null;
+          break;
+        }
+      }
+    }
+    cameraZone.addEventListener('touchend', endCameraTouch);
+    cameraZone.addEventListener('touchcancel', endCameraTouch);
+
+    let isMouseDragging = false;
+    window.addEventListener('mousedown', (e) => {
+      isMouseDragging = true;
+      lastCamX = e.clientX;
+      lastCamY = e.clientY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isMouseDragging) return;
+      applyCameraDelta(e.clientX - lastCamX, e.clientY - lastCamY);
+      lastCamX = e.clientX;
+      lastCamY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isMouseDragging = false; });
+
+    const moveInput = { x: 0, z: 0 };
+    const keys = { up: false, down: false, left: false, right: false };
+    const maxMoveSpeed = 5.5;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'w' || e.key === 'ArrowUp') keys.up = true;
+      if (e.key === 's' || e.key === 'ArrowDown') keys.down = true;
+      if (e.key === 'a' || e.key === 'ArrowLeft') keys.left = true;
+      if (e.key === 'd' || e.key === 'ArrowRight') keys.right = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'w' || e.key === 'ArrowUp') keys.up = false;
+      if (e.key === 's' || e.key === 'ArrowDown') keys.down = false;
+      if (e.key === 'a' || e.key === 'ArrowLeft') keys.left = false;
+      if (e.key === 'd' || e.key === 'ArrowRight') keys.right = false;
+    });
+
+    let joystickTouchId = null;
+    const maxRadius = 42;
+
+    function updateJoystickFromPoint(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      let dx = clientX - (rect.left + rect.width / 2);
+      let dy = clientY - (rect.top + rect.height / 2);
+      const distance = Math.hypot(dx, dy);
+      if (distance > maxRadius) {
+        dx = (dx / distance) * maxRadius;
+        dy = (dy / distance) * maxRadius;
+      }
+      joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      moveInput.x = dx / maxRadius;
+      moveInput.z = dy / maxRadius;
+    }
+
+    function resetJoystick() {
+      joystickTouchId = null;
+      moveInput.x = 0;
+      moveInput.z = 0;
+      joystickKnob.style.transform = 'translate(-50%, -50%)';
+    }
+
+    joystickZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (joystickTouchId === null) {
+        const touch = e.changedTouches[0];
+        joystickTouchId = touch.identifier;
+        updateJoystickFromPoint(touch.clientX, touch.clientY);
+      }
+    }, { passive: false });
+
+    joystickZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === joystickTouchId) {
+          updateJoystickFromPoint(touch.clientX, touch.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    function endJoystickTouch(e) {
+      for (const touch of e.changedTouches) {
+        if (touch.identifier === joystickTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    }
+    joystickZone.addEventListener('touchend', endJoystickTouch);
+    joystickZone.addEventListener('touchcancel', resetJoystick);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let walkBobTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.05);
+
+      let inputX = 0;
+      let inputZ = 0;
+
+      if (isTouchDevice) {
+        inputX = moveInput.x;
+        inputZ = moveInput.z;
+      } else {
+        if (keys.up) inputZ -= 1;
+        if (keys.down) inputZ += 1;
+        if (keys.left) inputX -= 1;
+        if (keys.right) inputX += 1;
+        const len = Math.hypot(inputX, inputZ);
+        if (len > 0) { inputX /= len; inputZ /= len; }
+      }
+
+      const inputMagnitude = Math.min(1, Math.hypot(inputX, inputZ));
+      const isMoving = inputMagnitude > 0.06;
+
+      if (isMoving) {
+        const sinYaw = Math.sin(camYaw);
+        const cosYaw = Math.cos(camYaw);
+        const worldVx = inputX * cosYaw + inputZ * sinYaw;
+        const worldVz = -inputX * sinYaw + inputZ * cosYaw;
+
+        player.position.x += worldVx * maxMoveSpeed * delta;
+        player.position.z += worldVz * maxMoveSpeed * delta;
+
+        const targetAngle = Math.atan2(worldVx, worldVz);
+        let angleDiff = targetAngle - player.rotation.y;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        player.rotation.y += angleDiff * Math.min(1, 14 * delta);
+
+        if (actions.move) {
+          switchAnimation(actions.move);
+          actions.move.timeScale = 0.65 + inputMagnitude * 0.65;
+        }
+        if (usingFallback) {
+          walkBobTime += delta * 14 * inputMagnitude;
+          fallbackGroup.position.y = Math.abs(Math.sin(walkBobTime)) * 0.14;
+          fallbackGroup.rotation.z = Math.sin(walkBobTime) * 0.07;
+        }
+      } else {
+        if (actions.idle) switchAnimation(actions.idle);
+        if (usingFallback) {
+          fallbackGroup.position.y *= 0.8;
+          fallbackGroup.rotation.z *= 0.8;
+        }
+      }
+
+      if (mixer) mixer.update(delta);
+
+      const horizontalDist = camDistance * Math.cos(camPitch);
+      const verticalOffset = camDistance * Math.sin(camPitch);
+
+      camera.position.set(
+        player.position.x + horizontalDist * Math.sin(camYaw),
+        player.position.y + 1.2 + verticalOffset,
+        player.position.z + horizontalDist * Math.cos(camYaw)
+      );
+      camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
