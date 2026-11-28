@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>لعبة ويب 3D - تشخيص وتشغيل</title>
+  <title>لعبة ويب 3D - قفز وعوائق ونقاط</title>
   <style>
     body {
       margin: 0;
@@ -16,26 +16,42 @@
     canvas {
       display: block;
     }
-    #device-badge {
+
+    /* شريط المعلومات العلوي */
+    #top-bar {
       position: fixed;
       top: 14px;
       right: 14px;
+      left: 14px;
       z-index: 20;
-      background: rgba(0, 0, 0, 0.7);
-      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 10px;
+    }
+    .hud-pill {
+      background: rgba(0, 0, 0, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 6px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-size: 13px;
-      pointer-events: none;
+      white-space: nowrap;
     }
+    #score-pill {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+      font-weight: 700;
+    }
+
     #error-box {
       position: fixed;
-      top: 56px;
+      top: 58px;
       right: 14px;
       left: 14px;
       z-index: 25;
-      background: rgba(180, 25, 25, 0.9);
+      background: rgba(180, 25, 25, 0.92);
       border: 1px solid #ff7675;
       padding: 10px 14px;
       border-radius: 10px;
@@ -43,15 +59,19 @@
       display: none;
       white-space: pre-wrap;
     }
+
+    /* منطقة تدوير الكاميرا في الجانب الأيمن */
     #camera-zone {
       position: fixed;
       top: 0;
       right: 0;
-      width: 55%;
+      width: 60%;
       height: 100%;
       z-index: 10;
       touch-action: none;
     }
+
+    /* عصا الحركة للتابلت والموبايل */
     #joystick-zone {
       position: fixed;
       left: 26px;
@@ -84,6 +104,34 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
       pointer-events: none;
     }
+
+    /* زر القفز للتابلت والموبايل */
+    #jump-btn {
+      position: fixed;
+      right: 28px;
+      bottom: 34px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      z-index: 16;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 210, 255, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      user-select: none;
+      touch-action: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    #jump-btn:active {
+      background: rgba(0, 210, 255, 0.65);
+      transform: scale(0.95);
+    }
+
+    /* تلميح التحكم للكمبيوتر */
     #desktop-hint {
       position: fixed;
       bottom: 18px;
@@ -102,7 +150,11 @@
 </head>
 <body>
 
-  <div id="device-badge">جاري تحديد الجهاز...</div>
+  <div id="top-bar">
+    <div id="device-badge" class="hud-pill">جاري تحديد الجهاز...</div>
+    <div id="score-pill" class="hud-pill">النقاط: 0</div>
+  </div>
+
   <div id="error-box"></div>
   <div id="camera-zone"></div>
 
@@ -112,13 +164,17 @@
     </div>
   </div>
 
-  <div id="desktop-hint">استخدم WASD للتحرك واسحب بالفأرة لتدوير الكاميرا</div>
+  <button id="jump-btn" type="button">قفز</button>
+
+  <div id="desktop-hint">WASD للتحرك | Space للقفز | سحب الفأرة للكاميرا</div>
 
   <script type="module">
     const badgeEl = document.getElementById('device-badge');
+    const scoreEl = document.getElementById('score-pill');
     const errorBox = document.getElementById('error-box');
     const joystickZone = document.getElementById('joystick-zone');
     const joystickKnob = document.getElementById('joystick-knob');
+    const jumpBtn = document.getElementById('jump-btn');
     const cameraZone = document.getElementById('camera-zone');
     const desktopHint = document.getElementById('desktop-hint');
 
@@ -152,10 +208,11 @@
 
     if (isTouchDevice) {
       joystickZone.style.display = 'block';
+      jumpBtn.style.display = 'flex';
     } else {
       desktopHint.style.display = 'block';
     }
-    badgeEl.textContent = `الجهاز: ${deviceLabel} | جاري تحميل المكتبة...`;
+    badgeEl.textContent = `الجهاز: ${deviceLabel} | جاري التحميل...`;
 
     async function loadThreeModules() {
       try {
@@ -163,7 +220,6 @@
         const { GLTFLoader } = await import('https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
         return { THREE, GLTFLoader };
       } catch (e1) {
-        badgeEl.textContent = `الجهاز: ${deviceLabel} | تجربة مصدر بديل...`;
         const THREE = await import('https://esm.sh/three@0.160.0');
         const { GLTFLoader } = await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
         return { THREE, GLTFLoader };
@@ -174,8 +230,8 @@
     try {
       ({ THREE, GLTFLoader } = await loadThreeModules());
     } catch (err) {
-      badgeEl.textContent = `الجهاز: ${deviceLabel} | فشل تحميل Three.js`;
-      showError('تعذر تحميل مكتبة Three.js من الإنترنت. تأكد من الاتصال أو من عدم حجب روابط المكتبات في الشبكة.\nالتفاصيل: ' + (err?.message || err));
+      badgeEl.textContent = `الجهاز: ${deviceLabel} | فشل تحميل المكتبة`;
+      showError('تعذر تحميل مكتبة Three.js. تحقق من الاتصال بالإنترنت.\n' + (err?.message || err));
       throw err;
     }
 
@@ -189,7 +245,7 @@
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
     } catch (glErr) {
       badgeEl.textContent = `الجهاز: ${deviceLabel} | WebGL متوقف`;
-      showError('المتصفح أو الجهاز لا يدعم WebGL حالياً أو تم تعطيله.');
+      showError('الجهاز أو المتصفح لا يدعم WebGL حالياً.');
       throw glErr;
     }
 
@@ -200,36 +256,107 @@
 
     const clock = new THREE.Clock();
 
+    // الإضاءة
     scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    dirLight.position.set(5, 10, 7);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    dirLight.position.set(8, 15, 10);
     scene.add(dirLight);
 
+    // الأرضية وحدود المرحلة
+    const arenaHalfSize = 24;
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(50, 50),
+      new THREE.PlaneGeometry(arenaHalfSize * 2, arenaHalfSize * 2),
       new THREE.MeshStandardMaterial({ color: 0x2a2a40 })
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(50, 50, 0x4e4e7a, 0x333355);
+    const grid = new THREE.GridHelper(arenaHalfSize * 2, arenaHalfSize * 2, 0x4e4e7a, 0x333355);
     scene.add(grid);
 
-    const pillarGeo = new THREE.BoxGeometry(1, 3, 1);
-    const pillarColors = [0xff5e57, 0x0be881, 0xffdd59, 0x3c40c6];
-    [
-      [-10, 1.5, -10],
-      [10, 1.5, -10],
-      [-10, 1.5, 10],
-      [10, 1.5, 10]
-    ].forEach((pos, idx) => {
-      const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshStandardMaterial({ color: pillarColors[idx] }));
-      pillar.position.set(...pos);
-      scene.add(pillar);
+    // العوائق والمنصات مع بيانات التصادم
+    const obstacles = [];
+    const obstacleSpecs = [
+      { x: 0, z: -6, w: 4, h: 1.1, d: 4, color: 0x4b6584 },
+      { x: 6, z: -2, w: 2.5, h: 2.8, d: 2.5, color: 0xeb3b5a },
+      { x: -7, z: 3, w: 3, h: 1.0, d: 3, color: 0x20bf6b },
+      { x: 4, z: 7, w: 5, h: 1.2, d: 2, color: 0xf7b731 },
+      { x: -5, z: -9, w: 2.5, h: 3.0, d: 2.5, color: 0x8854d0 }
+    ];
+
+    obstacleSpecs.forEach((spec) => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(spec.w, spec.h, spec.d),
+        new THREE.MeshStandardMaterial({ color: spec.color })
+      );
+      mesh.position.set(spec.x, spec.h / 2, spec.z);
+      scene.add(mesh);
+
+      obstacles.push({
+        minX: spec.x - spec.w / 2,
+        maxX: spec.x + spec.w / 2,
+        minZ: spec.z - spec.d / 2,
+        maxZ: spec.z + spec.d / 2,
+        height: spec.h
+      });
     });
 
+    // نظام النقاط القابلة للجمع
+    let score = 0;
+    const coinGeo = new THREE.OctahedronGeometry(0.55, 0);
+    const coinMat = new THREE.MeshStandardMaterial({
+      color: 0xffd32a,
+      emissive: 0x664d00,
+      roughness: 0.25
+    });
+
+    function createCoin() {
+      const mesh = new THREE.Mesh(coinGeo, coinMat);
+      scene.add(mesh);
+      const coin = { mesh, baseY: 1.1, phase: Math.random() * Math.PI * 2 };
+      relocateCoin(coin);
+      return coin;
+    }
+
+    function relocateCoin(coin) {
+      let safe = false;
+      let rx = 0;
+      let rz = 0;
+      for (let attempt = 0; attempt < 25; attempt++) {
+        rx = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
+        rz = (Math.random() * 2 - 1) * (arenaHalfSize - 3);
+        const insideObstacle = obstacles.some(
+          (ob) => rx > ob.minX - 1.2 && rx < ob.maxX + 1.2 && rz > ob.minZ - 1.2 && rz < ob.maxZ + 1.2
+        );
+        if (!insideObstacle && Math.hypot(rx - player.position.x, rz - player.position.z) > 3) {
+          safe = true;
+          break;
+        }
+      }
+      if (!safe) {
+        rx = 2;
+        rz = 2;
+      }
+      coin.mesh.position.set(rx, coin.baseY, rz);
+    }
+
+    // اللاعب
     const player = new THREE.Group();
+    player.position.set(0, 0, 4);
     scene.add(player);
+
+    const playerRadius = 0.55;
+    let verticalVelocity = 0;
+    let isGrounded = true;
+    const gravity = -24;
+    const jumpSpeed = 9.5;
+
+    function triggerJump() {
+      if (isGrounded) {
+        verticalVelocity = jumpSpeed;
+        isGrounded = false;
+      }
+    }
 
     let usingFallback = true;
     const fallbackGroup = new THREE.Group();
@@ -250,7 +377,7 @@
     const actions = { idle: null, move: null };
     let activeAction = null;
 
-    function switchAnimation(nextAction, duration = 0.22) {
+    function switchAnimation(nextAction, duration = 0.2) {
       if (!nextAction || activeAction === nextAction) return;
       nextAction.reset().play();
       if (activeAction) activeAction.crossFadeTo(nextAction, duration, true);
@@ -287,6 +414,9 @@
       () => {}
     );
 
+    const coins = [createCoin(), createCoin(), createCoin(), createCoin()];
+
+    // الكاميرا المدارية
     let camYaw = 0;
     let camPitch = 0.42;
     const camDistance = 8.5;
@@ -347,15 +477,26 @@
     });
     window.addEventListener('mouseup', () => { isMouseDragging = false; });
 
+    // التحكم بالحركة والقفز
     const moveInput = { x: 0, z: 0 };
     const keys = { up: false, down: false, left: false, right: false };
-    const maxMoveSpeed = 5.5;
+    const maxMoveSpeed = 6.0;
+
+    jumpBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      triggerJump();
+    }, { passive: false });
+    jumpBtn.addEventListener('mousedown', triggerJump);
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'w' || e.key === 'ArrowUp') keys.up = true;
       if (e.key === 's' || e.key === 'ArrowDown') keys.down = true;
       if (e.key === 'a' || e.key === 'ArrowLeft') keys.left = true;
       if (e.key === 'd' || e.key === 'ArrowRight') keys.right = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerJump();
+      }
     });
     window.addEventListener('keyup', (e) => {
       if (e.key === 'w' || e.key === 'ArrowUp') keys.up = false;
@@ -424,11 +565,54 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    // حل تصادم اللاعب مع العوائق
+    function resolveHorizontalCollisions(prevY) {
+      for (const ob of obstacles) {
+        // إذا كان اللاعب يقف أعلى العائق بالفعل فلا يمنعه من السير فوق سطحه
+        if (prevY >= ob.height - 0.05) continue;
+
+        const closestX = Math.max(ob.minX, Math.min(player.position.x, ob.maxX));
+        const closestZ = Math.max(ob.minZ, Math.min(player.position.z, ob.maxZ));
+        const dx = player.position.x - closestX;
+        const dz = player.position.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+
+        if (distSq < playerRadius * playerRadius) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const overlap = playerRadius - dist;
+            player.position.x += (dx / dist) * overlap;
+            player.position.z += (dz / dist) * overlap;
+          } else {
+            player.position.z += playerRadius;
+          }
+        }
+      }
+
+      const limit = arenaHalfSize - playerRadius;
+      player.position.x = Math.max(-limit, Math.min(limit, player.position.x));
+      player.position.z = Math.max(-limit, Math.min(limit, player.position.z));
+    }
+
+    function getGroundHeightAt(x, z, currentY) {
+      let groundY = 0;
+      for (const ob of obstacles) {
+        const withinX = x >= ob.minX - playerRadius * 0.65 && x <= ob.maxX + playerRadius * 0.65;
+        const withinZ = z >= ob.minZ - playerRadius * 0.65 && z <= ob.maxZ + playerRadius * 0.65;
+        if (withinX && withinZ && currentY >= ob.height - 0.25) {
+          if (ob.height > groundY) groundY = ob.height;
+        }
+      }
+      return groundY;
+    }
+
     let walkBobTime = 0;
+    let elapsed = 0;
 
     function animate() {
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
+      elapsed += delta;
 
       let inputX = 0;
       let inputZ = 0;
@@ -447,6 +631,7 @@
 
       const inputMagnitude = Math.min(1, Math.hypot(inputX, inputZ));
       const isMoving = inputMagnitude > 0.06;
+      const prevY = player.position.y;
 
       if (isMoving) {
         const sinYaw = Math.sin(camYaw);
@@ -462,7 +647,25 @@
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
         player.rotation.y += angleDiff * Math.min(1, 14 * delta);
+      }
 
+      resolveHorizontalCollisions(prevY);
+
+      // تطبيق الجاذبية والقفز
+      verticalVelocity += gravity * delta;
+      player.position.y += verticalVelocity * delta;
+
+      const supportY = getGroundHeightAt(player.position.x, player.position.z, prevY);
+      if (player.position.y <= supportY && verticalVelocity <= 0) {
+        player.position.y = supportY;
+        verticalVelocity = 0;
+        isGrounded = true;
+      } else {
+        isGrounded = false;
+      }
+
+      // تحديث الأنيميشن
+      if (isMoving && isGrounded) {
         if (actions.move) {
           switchAnimation(actions.move);
           actions.move.timeScale = 0.65 + inputMagnitude * 0.65;
@@ -482,6 +685,25 @@
 
       if (mixer) mixer.update(delta);
 
+      // حركة النقاط وكشف جمعها
+      for (const coin of coins) {
+        coin.mesh.rotation.y += 2.2 * delta;
+        coin.mesh.position.y = coin.baseY + Math.sin(elapsed * 3 + coin.phase) * 0.18;
+
+        const distToPlayer = Math.hypot(
+          coin.mesh.position.x - player.position.x,
+          coin.mesh.position.z - player.position.z
+        );
+        const verticalDiff = Math.abs(coin.mesh.position.y - (player.position.y + 0.8));
+
+        if (distToPlayer < playerRadius + 0.75 && verticalDiff < 1.35) {
+          score += 1;
+          scoreEl.textContent = `النقاط: ${score}`;
+          relocateCoin(coin);
+        }
+      }
+
+      // تحديث الكاميرا
       const horizontalDist = camDistance * Math.cos(camPitch);
       const verticalOffset = camDistance * Math.sin(camPitch);
 
