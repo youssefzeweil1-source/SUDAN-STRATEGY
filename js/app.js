@@ -11,6 +11,7 @@ let projection = null;
 let game = null;
 let toastTimer;
 let clockTimer;
+let movementTimer;
 let sessionStarted = false;
 let sceneStarted = false;
 let settings = JSON.parse(localStorage.getItem("sudan-strategy-settings") || "{\"rotate\":true,\"quality\":\"balanced\"}");
@@ -155,10 +156,10 @@ function beginSession(reset) {
   sessionStarted = true;
   $("startScreen").hidden = true;
   $("gameApp").hidden = false;
-  if (!sceneStarted && window.Game3D) {
-    sceneStarted = window.Game3D.init({ host: $("threeViewport"), geojson, game, settings, featureStateId, callbacks: { onState: selectState, onArmy: selectArmy } });
-  }
-  $("mapSvg").classList.toggle("fallback-visible", !sceneStarted);
+  sceneStarted = false;
+  $("threeViewport").hidden = true;
+  $("threeViewport").replaceChildren();
+  $("mapSvg").classList.add("fallback-visible");
   render();
 }
 
@@ -186,12 +187,18 @@ function applySettings() {
 
 function startClock() {
   clearInterval(clockTimer);
+  clearInterval(movementTimer);
   clockTimer = setInterval(() => {
     if (!game) return;
+    const arrived = processMovements();
     processProduction();
     if (Date.now() >= game.nextSupplyAt) supplyTick();
     renderClock();
+    if (arrived) render();
   }, 1000);
+  movementTimer = setInterval(() => {
+    if (game?.armies?.some((army) => army.movement)) render();
+  }, 220);
   renderClock();
 }
 
@@ -202,6 +209,48 @@ function renderClock() {
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   $("incomeClock").textContent = `الإمدادات خلال ${mm}:${ss}`;
+}
+
+function isMoving(army) { return Boolean(army?.movement && army.movement.arrivalAt > Date.now()); }
+function movementSeconds(fromId, toId) {
+  const feature = (id) => geojson?.features.find((item) => featureStateId(item) === id);
+  const from = feature(fromId), to = feature(toId);
+  if (!from || !to || !projection) return 10;
+  const a = centerFor(from), b = centerFor(to);
+  return Math.max(8, Math.min(20, Math.round(7 + Math.hypot(a[0] - b[0], a[1] - b[1]) / 45)));
+}
+function movementProgress(army, now = Date.now()) {
+  if (!army?.movement) return 1;
+  return Math.max(0, Math.min(1, (now - army.movement.startedAt) / (army.movement.arrivalAt - army.movement.startedAt)));
+}
+
+function processMovements() {
+  let arrived = false;
+  const now = Date.now();
+  game.armies.slice().forEach((army) => {
+    if (!army.movement || army.movement.arrivalAt > now) return;
+    const movement = army.movement;
+    delete army.movement;
+    if (movement.kind === "attack" && army.owner === "player") resolveAttack(army, movement.to);
+    else if (movement.kind === "attack" && army.owner === "ai") {
+      const defender = armyAt(movement.to, "player");
+      if (defender) {
+        resolveEnemyBattle(army, defender);
+        if (!totalUnits(defender)) {
+          army.stateId = movement.to;
+          game.control[movement.to] = army.factionId;
+        }
+      }
+    } else {
+      army.stateId = movement.to;
+      game.control[movement.to] = army.factionId;
+      logEvent(`${army.name} وصل إلى ${stateById(movement.to)?.name || movement.to}`, "movement");
+      notify(`${army.name} وصل إلى ${stateById(movement.to)?.name || movement.to}`);
+    }
+    arrived = true;
+  });
+  if (arrived) save();
+  return arrived;
 }
 
 function stateIncome(stateId) {
@@ -265,19 +314,21 @@ function moveEnemyArmies() {
   let moved = 0;
   let fights = 0;
   game.armies.filter((army) => army.owner === "ai").forEach((enemy) => {
+    if (isMoving(enemy)) return;
     const neighbors = rules.neighbors[enemy.stateId] || [];
     const playerTargets = neighbors.filter((stateId) => game.armies.some((army) => army.owner === "player" && army.stateId === stateId));
     const ownedTargets = neighbors.filter((stateId) => game.control[stateId] === playerFaction());
     const target = playerTargets[0] || ownedTargets[Math.floor(Math.random() * ownedTargets.length)] || neighbors[Math.floor(Math.random() * neighbors.length)];
     if (!target) return;
     const defender = armyAt(target, "player");
+    const seconds = movementSeconds(enemy.stateId, target);
+    const startedAt = Date.now();
     if (defender) {
       fights += 1;
-      resolveEnemyBattle(enemy, defender);
+      enemy.movement = { from: enemy.stateId, to: target, kind: "attack", startedAt, arrivalAt: startedAt + seconds * 1000, defenderId: defender.id };
       return;
     }
-    enemy.stateId = target;
-    game.control[target] = enemy.factionId;
+    enemy.movement = { from: enemy.stateId, to: target, kind: "move", startedAt, arrivalAt: startedAt + seconds * 1000 };
     moved += 1;
   });
   return { moved, fights };
@@ -313,6 +364,30 @@ function armyAt(stateId, owner) { return game.armies.find((army) => army.stateId
 function totalUnits(army) { return Object.values(army.units || {}).reduce((sum, count) => sum + count, 0); }
 function power(army) { return Object.entries(army.units).reduce((sum, [type, count]) => sum + count * (rules.units[type]?.strength || 1), 0) * (0.7 + (army.morale || 70) / 100 * 0.3); }
 function reduceArmy(army, loss) { for (const type of ["air", "armor", "artillery", "infantry"]) while (loss > 0 && army.units[type] > 0) { army.units[type] -= 1; loss -= rules.units[type]?.strength || 1; } }
+function weaponIcon(army) {
+  if (army.units?.air) return "✈";
+  if (army.units?.armor) return "▰";
+  if (army.units?.artillery) return "◉";
+  return "♟";
+}
+function weaponLabel(army) {
+  if (army.units?.air) return "دعم جوي";
+  if (army.units?.armor) return "مدرعات";
+  if (army.units?.artillery) return "مدفعية";
+  return "مشاة";
+}
+function armyPoint(army, now = Date.now()) {
+  const origin = geojson.features.find((feature) => featureStateId(feature) === army.stateId);
+  if (!origin) return [0, 0];
+  const from = centerFor(origin);
+  if (!army.movement) return from;
+  const targetFeature = geojson.features.find((feature) => featureStateId(feature) === army.movement.to);
+  if (!targetFeature) return from;
+  const to = centerFor(targetFeature);
+  const progress = movementProgress(army, now);
+  const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+  return [from[0] + (to[0] - from[0]) * eased, from[1] + (to[1] - from[1]) * eased];
+}
 
 function renderMap() {
   const loading = $("mapLoading");
@@ -337,19 +412,27 @@ function renderMap() {
     text.addEventListener("click", () => selectState(id));
     svg.appendChild(text);
   });
-  const groups = {};
-  game.armies.forEach((army) => (groups[army.stateId] ||= []).push(army));
-  Object.entries(groups).forEach(([stateId, armies]) => {
-    const feature = geojson.features.find((item) => featureStateId(item) === stateId);
-    if (!feature) return;
-    const [x, y] = centerFor(feature);
-    armies.forEach((army, index) => {
-      const group = svgEl("g", { class: `army-marker ${army.owner}${army.id === game.selectedArmyId ? " selected" : ""}`, transform: `translate(${x + (index - (armies.length - 1) / 2) * 18},${y - 22})` });
-      group.append(svgEl("circle", { r: 13 }), svgEl("text", { x: 0, y: 5, "text-anchor": "middle" }));
-      group.lastChild.textContent = totalUnits(army);
-      group.addEventListener("click", (event) => { event.stopPropagation(); game.selectedArmyId = army.id; game.selectedState = army.stateId; render(); });
-      svg.appendChild(group);
-    });
+  const now = Date.now();
+  game.armies.forEach((army) => {
+    const [x, y] = armyPoint(army, now);
+    if (army.movement) {
+      const fromFeature = geojson.features.find((feature) => featureStateId(feature) === army.movement.from);
+      const toFeature = geojson.features.find((feature) => featureStateId(feature) === army.movement.to);
+      if (fromFeature && toFeature) {
+        const from = centerFor(fromFeature), to = centerFor(toFeature);
+        const route = svgEl("path", { d: `M${from[0]} ${from[1] - 22} Q${(from[0] + to[0]) / 2} ${(from[1] + to[1]) / 2 - 70} ${to[0]} ${to[1] - 22}`, class: `movement-route ${army.owner}` });
+        svg.appendChild(route);
+      }
+    }
+    const group = svgEl("g", { class: `army-marker ${army.owner}${army.id === game.selectedArmyId ? " selected" : ""}${army.movement ? " moving" : ""}`, transform: `translate(${x},${y - 22})`, "data-army-id": army.id });
+    group.append(svgEl("circle", { r: 17 }), svgEl("text", { x: 0, y: 6, "text-anchor": "middle", class: "weapon-icon" }), svgEl("text", { x: 24, y: 4, class: "army-count" }));
+    group.querySelector(".weapon-icon").textContent = weaponIcon(army);
+    group.querySelector(".army-count").textContent = totalUnits(army);
+    const title = svgEl("title", {});
+    title.textContent = army.movement ? `${army.name} — ${weaponLabel(army)} — في الطريق` : `${army.name} — ${weaponLabel(army)} — ${totalUnits(army)} وحدات`;
+    group.appendChild(title);
+    group.addEventListener("click", (event) => { event.stopPropagation(); game.selectedArmyId = army.id; game.selectedState = army.movement?.to || army.stateId; render(); });
+    svg.appendChild(group);
   });
 }
 
@@ -406,7 +489,9 @@ function renderCommandPanel() {
 
 function renderHint() {
   const army = game.armies.find((item) => item.id === game.selectedArmyId);
-  $("gameHint").textContent = army?.owner === "player"
+  $("gameHint").textContent = isMoving(army)
+    ? `${army.name} في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}. الوصول خلال ${Math.max(0, Math.ceil((army.movement.arrivalAt - Date.now()) / 1000))} ثانية.`
+    : army?.owner === "player"
     ? `تم اختيار ${army.name}. الولايات المضيئة هي الوجهات المتاحة؛ اضغط واحدة منها ثم اضغط تحرك أو هجوم.`
     : "اضغط على راية جيشك أو على جيش من الشريط، ثم اختر ولاية مجاورة مضيئة للتحرك أو الاشتباك.";
 }
@@ -421,8 +506,9 @@ function renderSelection() {
   const army = game.armies.find((item) => item.id === game.selectedArmyId);
   const state = stateById(game.selectedState);
   if (army) {
-    const destination = state && state.id !== army.stateId ? ` ← ${state.name}` : "";
-    card.innerHTML = `<div class="selection-main"><span class="selection-icon ${army.owner === "ai" ? "enemy" : ""}">${totalUnits(army)}</span><div><strong>${army.name}</strong><small>${stateById(army.stateId)?.name} · ${unitSummary(army)} · معنويات ${army.morale}%${destination}</small></div></div><button class="selection-clear" data-clear>إلغاء التحديد</button>`;
+    const destination = army.movement ? ` → ${stateById(army.movement.to)?.name || army.movement.to}` : (state && state.id !== army.stateId ? ` ← ${state.name}` : "");
+    const eta = army.movement ? ` · في الطريق — ${Math.max(0, Math.ceil((army.movement.arrivalAt - Date.now()) / 1000))}ث للوصول` : "";
+    card.innerHTML = `<div class="selection-main"><span class="selection-icon ${army.owner === "ai" ? "enemy" : ""}">${weaponIcon(army)}</span><div><strong>${army.name}</strong><small>${stateById(army.stateId)?.name} · ${unitSummary(army)} · معنويات ${army.morale}%${destination}${eta}</small></div></div><button class="selection-clear" data-clear>إلغاء التحديد</button>`;
     card.querySelector("[data-clear]").onclick = () => { game.selectedArmyId = null; render(); };
     return;
   }
@@ -441,6 +527,10 @@ function renderActions() {
   const army = game.armies.find((item) => item.id === game.selectedArmyId);
   const destination = stateById(game.selectedState);
   if (army?.owner === "player") {
+    if (isMoving(army)) {
+      dock.append(actionButton(`في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}`, "ghost", () => notify(`متبقي ${Math.max(0, Math.ceil((army.movement.arrivalAt - Date.now()) / 1000))} ثانية للوصول`)));
+      return;
+    }
     const destinations = (rules.neighbors[army.stateId] || []).map((stateId) => stateById(stateId)).filter(Boolean);
     if (destinations.length) {
       const tray = document.createElement("div");
@@ -485,8 +575,9 @@ function renderArmies() {
   game.armies.forEach((army) => {
     const button = document.createElement("button");
     button.className = `army-chip${army.id === game.selectedArmyId ? " active" : ""}`;
-    button.innerHTML = `<b>${army.name}</b><small>${stateById(army.stateId)?.name} · ${totalUnits(army)} وحدات</small>`;
-    button.onclick = () => { game.selectedArmyId = army.id; game.selectedState = army.stateId; render(); };
+    const location = army.movement ? `في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}` : (stateById(army.stateId)?.name || "غير معروف");
+    button.innerHTML = `<b>${weaponIcon(army)} ${army.name}</b><small>${location} · ${totalUnits(army)} وحدات</small>`;
+    button.onclick = () => { game.selectedArmyId = army.id; game.selectedState = army.movement?.to || army.stateId; render(); };
     strip.append(button);
   });
 }
@@ -511,15 +602,17 @@ function move() {
   const army = game.armies.find((item) => item.id === game.selectedArmyId);
   const destination = game.selectedState;
   if (!army || !(rules.neighbors[army.stateId] || []).includes(destination)) return notify("اختر ولاية مجاورة");
+  if (isMoving(army)) return notify("الجيش في الطريق بالفعل");
   if (armyAt(destination, "ai")) return notify("يوجد خصم هنا — اضغط الهجوم");
-  army.stateId = destination;
-  game.control[destination] = army.factionId;
+  const seconds = movementSeconds(army.stateId, destination);
+  const startedAt = Date.now();
+  army.movement = { from: army.stateId, to: destination, kind: "move", startedAt, arrivalAt: startedAt + seconds * 1000 };
   game.selectedState = destination;
   game.turn += 1;
-  logEvent(`${army.name} تحرك إلى ${stateById(destination)?.name || destination}`, "movement");
+  logEvent(`${army.name} بدأ التحرك إلى ${stateById(destination)?.name || destination} — الوصول خلال ${seconds}ث`, "movement");
   save();
   render();
-  notify("تحرك الجيش");
+  notify(`${army.name} في الطريق — الوصول خلال ${seconds} ثانية`);
 }
 
 function attack() {
@@ -527,6 +620,24 @@ function attack() {
   const destination = game.selectedState;
   const defenders = game.armies.filter((item) => item.owner === "ai" && item.stateId === destination);
   if (!army || !defenders.length || !(rules.neighbors[army.stateId] || []).includes(destination)) return notify("اختر ولاية مجاورة فيها خصم");
+  if (isMoving(army)) return notify("الجيش في الطريق بالفعل");
+  const seconds = movementSeconds(army.stateId, destination);
+  const startedAt = Date.now();
+  army.movement = { from: army.stateId, to: destination, kind: "attack", startedAt, arrivalAt: startedAt + seconds * 1000 };
+  game.turn += 1;
+  logEvent(`${army.name} بدأ الهجوم على ${stateById(destination)?.name || destination} — الوصول خلال ${seconds}ث`, "battle");
+  save();
+  render();
+  notify(`${army.name} يتقدم للهجوم — الاشتباك بعد ${seconds} ثانية`);
+}
+
+function resolveAttack(army, destination) {
+  const defenders = game.armies.filter((item) => item.owner === "ai" && item.stateId === destination);
+  if (!defenders.length) {
+    army.stateId = destination;
+    game.control[destination] = army.factionId;
+    return;
+  }
   const attackScore = power(army) * (0.95 + Math.random() * 0.2);
   const defenseScore = defenders.reduce((sum, item) => sum + power(item), 0) * (0.9 + Math.random() * 0.2);
   if (attackScore >= defenseScore) {
@@ -544,8 +655,6 @@ function attack() {
   }
   game.turn += 1;
   game.selectedState = army.stateId;
-  save();
-  render();
 }
 
 function recruit(type) {
