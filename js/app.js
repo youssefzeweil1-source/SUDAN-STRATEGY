@@ -158,6 +158,7 @@ function beginSession(reset) {
   if (!sceneStarted && window.Game3D) {
     sceneStarted = window.Game3D.init({ host: $("threeViewport"), geojson, game, settings, featureStateId, callbacks: { onState: selectState, onArmy: selectArmy } });
   }
+  $("mapSvg").classList.toggle("fallback-visible", !sceneStarted);
   render();
 }
 
