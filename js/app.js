@@ -11,6 +11,9 @@ let projection = null;
 let game = null;
 let toastTimer;
 let clockTimer;
+let sessionStarted = false;
+let sceneStarted = false;
+let settings = JSON.parse(localStorage.getItem("sudan-strategy-settings") || "{\"rotate\":true,\"quality\":\"balanced\"}");
 
 const $ = (id) => document.getElementById(id);
 const stateById = (id) => catalog.states.find((item) => item.id === id);
@@ -105,6 +108,7 @@ async function init() {
   startClock();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./service-worker.js").catch(() => {});
   $("saveStatus").textContent = "جاهز — اضغط على الخريطة للعب";
+  showStartScreen();
 }
 
 async function loadRemote() {
@@ -125,6 +129,58 @@ function bindEvents() {
   on("resetBtn", "click", resetGame);
   document.querySelectorAll(".unit-option").forEach((button) => button.addEventListener("click", () => recruit(button.dataset.unit)));
   on("unitDialog", "click", (event) => { if (event.target === $("unitDialog")) $("unitDialog").close(); });
+  on("continueBtn", "click", () => beginSession(false));
+  on("newGameBtn", "click", () => beginSession(true));
+  on("menuBtn", "click", showStartScreen);
+  on("settingsBtn", "click", openSettings);
+  on("applySettingsBtn", "click", applySettings);
+}
+
+function showStartScreen() {
+  if (!game) return;
+  if (sessionStarted) save();
+  sessionStarted = false;
+  $("startScreen").hidden = false;
+  $("gameApp").hidden = true;
+  $("continueBtn").disabled = !localStorage.getItem(SAVE_KEY);
+  $("continueBtn").textContent = localStorage.getItem(SAVE_KEY) ? "استمرار اللعبة" : "لا يوجد حفظ — ابدأ لعبة جديدة";
+}
+
+function beginSession(reset) {
+  if (reset) {
+    localStorage.removeItem(SAVE_KEY);
+    game = newGame();
+    save();
+  }
+  sessionStarted = true;
+  $("startScreen").hidden = true;
+  $("gameApp").hidden = false;
+  if (!sceneStarted && window.Game3D) {
+    sceneStarted = window.Game3D.init({ host: $("threeViewport"), geojson, game, settings, featureStateId, callbacks: { onState: selectState, onArmy: selectArmy } });
+  }
+  render();
+}
+
+function selectArmy(id) {
+  const army = game.armies.find((item) => item.id === id);
+  if (!army) return;
+  game.selectedArmyId = id;
+  game.selectedState = army.stateId;
+  render();
+}
+
+function openSettings() {
+  $("rotateSetting").checked = settings.rotate !== false;
+  $("qualitySetting").value = settings.quality || "balanced";
+  $("settingsDialog").showModal();
+}
+
+function applySettings() {
+  settings = { rotate: $("rotateSetting").checked, quality: $("qualitySetting").value };
+  localStorage.setItem("sudan-strategy-settings", JSON.stringify(settings));
+  window.Game3D?.setSettings(settings);
+  $("settingsDialog").close();
+  notify("تم تطبيق الإعدادات");
 }
 
 function startClock() {
@@ -327,6 +383,7 @@ function render() {
   renderClock();
   renderHint();
   $("turnLabel").textContent = `اليوم ${game.turn + 1}`;
+  window.Game3D?.setGame(game);
 }
 
 function renderCommandPanel() {

@@ -3,45 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1513">
-  <meta name="description" content="لعبة استراتيجية خيالية تعتمد على الخريطة واختيار الجيوش والولايات.">
+  <meta name="theme-color" content="#081411">
+  <meta name="description" content="السودان: استراتيجية — لعبة استراتيجية خيالية ثلاثية الأبعاد.">
   <title>السودان: استراتيجية</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
-  <header class="gamebar">
-    <div class="brand"><span class="brand-mark">◎</span><div><b>السودان: استراتيجية</b><small>غرفة القيادة</small></div></div>
-    <div id="resourceBar" class="resource-pills"></div>
-    <div class="game-actions"><span id="incomeClock" class="income-clock">الإمدادات خلال 01:00</span><span id="saveStatus" class="save-status">جاري التحميل...</span><button id="saveBtn" class="icon-button" title="حفظ">حفظ</button><button id="resetBtn" class="icon-button" title="بدء لعبة جديدة">جديد</button></div>
-  </header>
+  <section id="startScreen" class="start-screen">
+    <div class="start-backdrop"></div>
+    <div class="start-content">
+      <div class="start-brand"><span class="brand-mark">◎</span><span>السودان: استراتيجية</span></div>
+      <div class="start-kicker">غرفة القيادة · موسم 2026</div>
+      <h1>ابنِ نفوذك.<br><em>حرّك قواتك.</em></h1>
+      <p class="start-copy">نسخة استراتيجية خيالية ثلاثية الأبعاد: سيطر على الولايات، أدِر الموارد، جهّز الوحدات، وراقب تحركات الخصم.</p>
+      <div class="start-actions"><button id="continueBtn" class="primary-cta">استمرار اللعبة</button><button id="newGameBtn" class="secondary-cta">لعبة جديدة</button><button id="settingsBtn" class="text-cta">الإعدادات</button></div>
+      <div class="start-stats"><span><b>18</b> ولاية</span><span><b>3</b> فصائل خصم</span><span><b>3D</b> خريطة حية</span></div>
+      <div id="startStatus" class="start-status">كل الأحداث والقوى خيالية لأغراض اللعب.</div>
+    </div>
+    <div class="start-side-note">COMMAND<br>THE NEXT<br>MOVE</div>
+  </section>
 
-  <main class="game-layout">
-    <aside class="command-panel" aria-label="مركز القيادة">
-      <section class="intel-card"><div class="panel-kicker">مركز القيادة</div><h2>الجبهة الوطنية</h2><p id="objectivePanel">وسّع نفوذك، حافظ على الإمدادات، واحمِ عاصمتك.</p><div id="intelPanel" class="intel-body"></div></section>
-      <section class="intel-card"><div class="panel-title"><b>طابور الإنتاج</b><span id="queueCount">0</span></div><div id="buildQueue" class="build-queue"><span class="empty-panel">لا توجد وحدات قيد التجهيز</span></div></section>
-      <section class="intel-card"><div class="panel-title"><b>سجل العمليات</b><span>آخر الأحداث</span></div><div id="eventLog" class="event-log"></div></section>
-    </aside>
-    <section class="world-card">
-      <div class="world-head"><div><span class="eyebrow">خريطة السودان</span><h1>ممرات السودان</h1></div><div class="turn-pill"><span id="turnLabel">اليوم 1</span><small>طور لاعب واحد</small></div></div>
-      <div id="gameHint" class="game-hint">اضغط على راية جيشك لاختيارها، ثم اضغط على ولاية مجاورة للتحرك أو الاشتباك. كل ولاية تحت سيطرتك تمنحك إمدادات كل دقيقة.</div>
-      <div class="map-frame">
-        <svg id="mapSvg" viewBox="0 0 900 700" role="img" aria-label="خريطة تفاعلية لولايات السودان"></svg>
-        <div id="mapLoading" class="map-loading">جاري تحميل الخريطة...</div>
-        <div class="map-legend"><span><i class="legend-player"></i> جيشك</span><span><i class="legend-enemy"></i> خصم</span><span><i class="legend-neutral"></i> محايدة</span></div>
-      </div>
-      <div id="selectionCard" class="selection-card" aria-live="polite"></div>
-      <div id="actionDock" class="action-dock" aria-live="polite"></div>
-      <div id="armyStrip" class="army-strip" aria-label="جيوش الخريطة"></div>
-    </section>
-  </main>
+  <div id="gameApp" class="game-app" hidden>
+    <header class="gamebar">
+      <div class="brand"><span class="brand-mark">◎</span><div><b>السودان: استراتيجية</b><small>غرفة القيادة 3D</small></div></div>
+      <div id="resourceBar" class="resource-pills"></div>
+      <div class="game-actions"><span id="incomeClock" class="income-clock">الإمدادات خلال 01:00</span><span id="saveStatus" class="save-status">جاري التحميل...</span><button id="saveBtn" class="icon-button">حفظ</button><button id="menuBtn" class="icon-button">القائمة</button></div>
+    </header>
 
-  <dialog id="unitDialog" class="unit-dialog">
-    <form method="dialog"><div class="dialog-head"><div><span class="eyebrow">الجيش المختار</span><h2>تجنيد وحدة</h2></div><button class="close-button" value="cancel" aria-label="إغلاق">×</button></div><p class="dialog-note">اختر وحدة. ستدخل طابور الإنتاج ويُخصم المورد الآن.</p><div class="unit-options"><button type="button" class="unit-option" data-unit="infantry"><b>مشاة</b><small>3 أفراد · 8 صناعة · 15ث</small></button><button type="button" class="unit-option" data-unit="armor"><b>مدرعات</b><small>5 أفراد · 18 صناعة · 28ث</small></button><button type="button" class="unit-option" data-unit="artillery"><b>مدفعية</b><small>4 أفراد · 15 صناعة · 24ث</small></button><button type="button" class="unit-option" data-unit="air"><b>دعم جوي</b><small>6 أفراد · 24 صناعة · 35ث</small></button></div></form>
-  </dialog>
-  <div id="toast" class="toast" role="status"></div>
-  <footer>كل الجيوش والنتائج خيالية لأغراض اللعب ولا تمثل خريطة سيطرة أو معلومات ميدانية حالية.</footer>
-  <script src="./js/config.js"></script>
-  <script src="./js/app.js?v=8"></script>
+    <main class="game-layout">
+      <aside class="command-panel" aria-label="مركز القيادة">
+        <section class="intel-card commander-card"><div class="panel-kicker">مركز القيادة</div><h2>الجبهة الوطنية</h2><p id="objectivePanel">وسّع نفوذك، حافظ على الإمدادات، واحمِ عاصمتك.</p><div id="intelPanel" class="intel-body"></div></section>
+        <section class="intel-card"><div class="panel-title"><b>طابور الإنتاج</b><span id="queueCount">0</span></div><div id="buildQueue" class="build-queue"><span class="empty-panel">لا توجد وحدات قيد التجهيز</span></div></section>
+        <section class="intel-card"><div class="panel-title"><b>سجل العمليات</b><span>آخر الأحداث</span></div><div id="eventLog" class="event-log"></div></section>
+      </aside>
+      <section class="world-card">
+        <div class="world-head"><div><span class="eyebrow">خريطة السودان · 3D COMMAND MAP</span><h1>ممرات السودان</h1></div><div class="turn-pill"><span id="turnLabel">اليوم 1</span><small>طور لاعب واحد</small></div></div>
+        <div id="gameHint" class="game-hint">اضغط على راية جيشك لاختيارها، ثم اضغط على ولاية مجاورة للتحرك أو الاشتباك.</div>
+        <div class="map-frame"><div id="threeViewport" class="three-viewport"></div><svg id="mapSvg" class="fallback-map" viewBox="0 0 900 700" role="img" aria-label="خريطة تفاعلية احتياطية"></svg><div id="mapLoading" class="map-loading">جاري تحميل الخريطة...</div><div class="map-legend"><span><i class="legend-player"></i> جيشك</span><span><i class="legend-enemy"></i> خصم</span><span><i class="legend-neutral"></i> محايدة</span></div><div class="map-controls"><span>اسحب للدوران</span><span>عجلة للتقريب</span></div></div>
+        <div id="selectionCard" class="selection-card" aria-live="polite"></div><div id="actionDock" class="action-dock" aria-live="polite"></div><div id="armyStrip" class="army-strip" aria-label="جيوش الخريطة"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="settingsDialog" class="settings-dialog"><form method="dialog"><div class="dialog-head"><div><span class="eyebrow">تخصيص التجربة</span><h2>الإعدادات</h2></div><button class="close-button" value="cancel">×</button></div><label class="setting-row"><span><b>دوران الكاميرا</b><small>تحريك هادئ للخريطة أثناء اللعب</small></span><input id="rotateSetting" type="checkbox" checked></label><label class="setting-row"><span><b>الأداء</b><small>اختر جودة المشهد حسب جهازك</small></span><select id="qualitySetting"><option value="high">عالية</option><option value="balanced" selected>متوازنة</option><option value="low">خفيفة</option></select></label><button id="applySettingsBtn" class="primary-cta" value="default">تطبيق الإعدادات</button></form></dialog>
+  <dialog id="unitDialog" class="unit-dialog"><form method="dialog"><div class="dialog-head"><div><span class="eyebrow">الجيش المختار</span><h2>تجنيد وحدة</h2></div><button class="close-button" value="cancel">×</button></div><p class="dialog-note">اختر وحدة. ستدخل طابور الإنتاج ويُخصم المورد الآن.</p><div class="unit-options"><button type="button" class="unit-option" data-unit="infantry"><b>مشاة</b><small>3 أفراد · 8 صناعة · 15ث</small></button><button type="button" class="unit-option" data-unit="armor"><b>مدرعات</b><small>5 أفراد · 18 صناعة · 28ث</small></button><button type="button" class="unit-option" data-unit="artillery"><b>مدفعية</b><small>4 أفراد · 15 صناعة · 24ث</small></button><button type="button" class="unit-option" data-unit="air"><b>دعم جوي</b><small>6 أفراد · 24 صناعة · 35ث</small></button></div></form></dialog>
+  <div id="toast" class="toast" role="status"></div><footer>كل الجيوش والنتائج خيالية لأغراض اللعب ولا تمثل خريطة سيطرة أو معلومات ميدانية حالية.</footer>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="./js/config.js"></script><script src="./js/scene3d.js"></script><script src="./js/app.js?v=10"></script>
 </body>
 </html>
