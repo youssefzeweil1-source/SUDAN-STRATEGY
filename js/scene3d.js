@@ -3,7 +3,7 @@
   const armyMeshes = new Map();
   let scene, camera, renderer, root, mapGroup, unitGroup, animationId;
   let host, geojson, game, callbacks = {};
-  let yaw = 0.35, pitch = 0.70, distance = 540, dragging = false, lastPointer = null;
+  let yaw = 0.35, pitch = 0.88, distance = 520, dragging = false, lastPointer = null;
   let settings = { rotate: true, quality: "balanced" };
 
   function bounds() {
