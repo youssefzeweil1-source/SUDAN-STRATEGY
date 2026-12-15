@@ -1,7 +1,7 @@
 const SAVE_KEY = "sudan-strategy-save-v4";
 const CLIENT_ID_KEY = "sudan-strategy-client-id";
 const API_BASE = (window.SUDAN_STRATEGY_CONFIG?.apiBase || "").replace(/\/$/, "");
-const MINUTE_MS = 60_000;
+const TIME = { supplySeconds: 60, movementMinSeconds: 8, movementMaxSeconds: 20, production: { infantry: 15, armor: 28, artillery: 24, air: 35 } };
 const GEO_ID_TO_STATE = { SDGZ:"gezira", SDNB:"blue-nile", SDDC:"central-darfur", SDDE:"east-darfur", SDGD:"gedaref", SDKA:"kassala", SDKH:"khartoum", SDDN:"north-darfur", SDKN:"north-kordofan", SDNO:"northern", SDRS:"red-sea", SDNR:"river-nile", SDSI:"sennar", SDDS:"south-darfur", SDKS:"south-kordofan", SDDW:"west-darfur", SDGK:"west-kordofan", SDNW:"white-nile" };
 const SVG_NS = "http://www.w3.org/2000/svg";
 let catalog = { states: [], factions: [], scenario: null };
@@ -11,15 +11,23 @@ let projection = null;
 let game = null;
 let toastTimer;
 let clockTimer;
-let movementTimer;
 let sessionStarted = false;
 let sceneStarted = false;
-let settings = JSON.parse(localStorage.getItem("sudan-strategy-settings") || "{\"rotate\":true,\"quality\":\"balanced\"}");
+let settings = JSON.parse(localStorage.getItem("sudan-strategy-settings") || "{\"rotate\":true,\"quality\":\"balanced\",\"speed\":1}");
 
 const $ = (id) => document.getElementById(id);
 const stateById = (id) => catalog.states.find((item) => item.id === id);
 const factionById = (id) => catalog.factions.find((item) => item.id === id);
 const playerFaction = () => game?.factionId || "civic-coalition";
+const gameNow = () => game?.clock?.now ?? Date.now();
+function syncGameClock() {
+  if (!game?.clock || !sessionStarted) return;
+  const realNow = Date.now();
+  const elapsed = Math.max(0, Math.min(2000, realNow - (game.clock.lastRealAt || realNow)));
+  game.clock.now += elapsed * (Number(game.clock.speed) || 1);
+  game.clock.lastRealAt = realNow;
+}
+function scheduleSeconds(seconds) { return gameNow() + seconds * 1000; }
 const notify = (message) => {
   const box = $("toast");
   box.textContent = message;
@@ -48,16 +56,21 @@ function initialArmies() {
 }
 
 function newGame() {
+  const now = Date.now();
   return {
     id: clientId(), scenarioId: "sandbox-2026", factionId: "civic-coalition", selectedState: "khartoum", selectedArmyId: "army-player-1", turn: 0,
     resources: { manpower: 30, industry: 100 },
     control: { khartoum: "civic-coalition", "south-kordofan": "regional-council", "west-darfur": "community-network", "red-sea": "transitional-institutions" },
-    armies: initialArmies(), history: [{ type: "system", text: "بدأت غرفة القيادة عملياتها.", at: new Date().toISOString() }], buildQueue: [], lastSavedAt: null, nextSupplyAt: Date.now() + MINUTE_MS
+    armies: initialArmies(), history: [{ type: "system", text: "بدأت غرفة القيادة عملياتها.", at: new Date().toISOString() }], buildQueue: [], lastSavedAt: null, nextSupplyAt: now + TIME.supplySeconds * 1000, clock: { now, speed: Number(settings.speed) || 1, lastRealAt: now }
   };
 }
 
 function mergeGame(source) {
   const base = newGame();
+  const clock = { ...base.clock, ...(source.clock || {}) };
+  clock.now = Number(clock.now) || Date.now();
+  clock.speed = [1, 2, 4].includes(Number(clock.speed)) ? Number(clock.speed) : 1;
+  clock.lastRealAt = Date.now();
   return {
     ...base, ...source, id: game?.id || source.id || clientId(),
     resources: { ...base.resources, ...(source.resources || {}) },
@@ -65,7 +78,8 @@ function mergeGame(source) {
     control: { ...base.control, ...(source.control || {}) },
     history: Array.isArray(source.history) ? source.history : [],
     buildQueue: Array.isArray(source.buildQueue) ? source.buildQueue : [],
-    nextSupplyAt: Number(source.nextSupplyAt) > Date.now() ? Number(source.nextSupplyAt) : Date.now() + MINUTE_MS
+    nextSupplyAt: Number(source.nextSupplyAt) > clock.now ? Number(source.nextSupplyAt) : clock.now + TIME.supplySeconds * 1000,
+    clock
   };
 }
 
@@ -174,12 +188,14 @@ function selectArmy(id) {
 function openSettings() {
   $("rotateSetting").checked = settings.rotate !== false;
   $("qualitySetting").value = settings.quality || "balanced";
+  $("timeSpeedSetting").value = String(game?.clock?.speed || settings.speed || 1);
   $("settingsDialog").showModal();
 }
 
 function applySettings() {
-  settings = { rotate: $("rotateSetting").checked, quality: $("qualitySetting").value };
+  settings = { rotate: $("rotateSetting").checked, quality: $("qualitySetting").value, speed: Number($("timeSpeedSetting").value) || 1 };
   localStorage.setItem("sudan-strategy-settings", JSON.stringify(settings));
+  if (game?.clock) game.clock.speed = settings.speed;
   window.Game3D?.setSettings(settings);
   $("settingsDialog").close();
   notify("تم تطبيق الإعدادات");
@@ -187,46 +203,44 @@ function applySettings() {
 
 function startClock() {
   clearInterval(clockTimer);
-  clearInterval(movementTimer);
   clockTimer = setInterval(() => {
     if (!game) return;
+    syncGameClock();
     const arrived = processMovements();
-    processProduction();
-    if (Date.now() >= game.nextSupplyAt) supplyTick();
+    const produced = processProduction();
+    let supplied = false;
+    while (gameNow() >= game.nextSupplyAt) { supplyTick(); supplied = true; }
     renderClock();
-    if (arrived) render();
+    if (arrived || produced || supplied || game.armies.some((army) => army.movement)) render();
   }, 1000);
-  movementTimer = setInterval(() => {
-    if (game?.armies?.some((army) => army.movement)) render();
-  }, 220);
   renderClock();
 }
 
 function renderClock() {
   if (!game) return;
-  const remaining = Math.max(0, game.nextSupplyAt - Date.now());
+  const remaining = Math.max(0, game.nextSupplyAt - gameNow());
   const seconds = Math.ceil(remaining / 1000);
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
-  $("incomeClock").textContent = `الإمدادات خلال ${mm}:${ss}`;
+  $("incomeClock").textContent = `الإمدادات خلال ${mm}:${ss} · ${game.clock?.speed || 1}×`;
 }
 
-function isMoving(army) { return Boolean(army?.movement && army.movement.arrivalAt > Date.now()); }
+function isMoving(army) { return Boolean(army?.movement && army.movement.arrivalAt > gameNow()); }
 function movementSeconds(fromId, toId) {
   const feature = (id) => geojson?.features.find((item) => featureStateId(item) === id);
   const from = feature(fromId), to = feature(toId);
   if (!from || !to || !projection) return 10;
   const a = centerFor(from), b = centerFor(to);
-  return Math.max(8, Math.min(20, Math.round(7 + Math.hypot(a[0] - b[0], a[1] - b[1]) / 45)));
+  return Math.max(TIME.movementMinSeconds, Math.min(TIME.movementMaxSeconds, Math.round(7 + Math.hypot(a[0] - b[0], a[1] - b[1]) / 45)));
 }
-function movementProgress(army, now = Date.now()) {
+function movementProgress(army, now = gameNow()) {
   if (!army?.movement) return 1;
   return Math.max(0, Math.min(1, (now - army.movement.startedAt) / (army.movement.arrivalAt - army.movement.startedAt)));
 }
 
 function processMovements() {
   let arrived = false;
-  const now = Date.now();
+  const now = gameNow();
   game.armies.slice().forEach((army) => {
     if (!army.movement || army.movement.arrivalAt > now) return;
     const movement = army.movement;
@@ -274,7 +288,7 @@ function supplyTick() {
   game.resources.manpower += income.manpower;
   game.resources.industry += income.industry;
   const aiReport = moveEnemyArmies();
-  game.nextSupplyAt = Date.now() + MINUTE_MS;
+  game.nextSupplyAt = scheduleSeconds(TIME.supplySeconds);
   game.turn += 1;
   logEvent(`وصلت إمدادات ${ownedStates.length} ولاية — العدو حرّك ${aiReport.moved} جيش`, "minute");
   game.history.push({ type: "minute", ownedStates: ownedStates.length, income, aiReport, at: new Date().toISOString() });
@@ -289,14 +303,14 @@ function logEvent(text, type = "system") {
 }
 
 function productionSeconds(type) {
-  return { infantry: 15, armor: 28, artillery: 24, air: 35 }[type] || 20;
+  return TIME.production[type] || 20;
 }
 
 function processProduction() {
-  if (!game?.buildQueue?.length) return;
-  const now = Date.now();
+  if (!game?.buildQueue?.length) return false;
+  const now = gameNow();
   const ready = game.buildQueue.filter((item) => item.readyAt <= now);
-  if (!ready.length) return;
+  if (!ready.length) return false;
   ready.forEach((item) => {
     const army = game.armies.find((candidate) => candidate.id === item.armyId);
     if (!army) return;
@@ -306,8 +320,8 @@ function processProduction() {
   });
   game.buildQueue = game.buildQueue.filter((item) => item.readyAt > now);
   save();
-  render();
   notify("اكتمل إنتاج وحدة جديدة");
+  return true;
 }
 
 function moveEnemyArmies() {
@@ -322,7 +336,7 @@ function moveEnemyArmies() {
     if (!target) return;
     const defender = armyAt(target, "player");
     const seconds = movementSeconds(enemy.stateId, target);
-    const startedAt = Date.now();
+    const startedAt = gameNow();
     if (defender) {
       fights += 1;
       enemy.movement = { from: enemy.stateId, to: target, kind: "attack", startedAt, arrivalAt: startedAt + seconds * 1000, defenderId: defender.id };
@@ -390,7 +404,7 @@ function weaponGraphic(army) {
   }
   return icon;
 }
-function armyPoint(army, now = Date.now()) {
+function armyPoint(army, now = gameNow()) {
   const origin = geojson.features.find((feature) => featureStateId(feature) === army.stateId);
   if (!origin) return [0, 0];
   const from = centerFor(origin);
@@ -426,7 +440,7 @@ function renderMap() {
     text.addEventListener("click", () => selectState(id));
     svg.appendChild(text);
   });
-  const now = Date.now();
+  const now = gameNow();
   game.armies.forEach((army) => {
     const [x, y] = armyPoint(army, now);
     if (army.movement) {
@@ -493,7 +507,7 @@ function renderCommandPanel() {
   $("queueCount").textContent = queue.length;
   $("buildQueue").innerHTML = queue.length ? queue.map((item) => {
     const armyTarget = game.armies.find((armyItem) => armyItem.id === item.armyId);
-    const left = Math.max(0, Math.ceil((item.readyAt - Date.now()) / 1000));
+    const left = Math.max(0, Math.ceil((item.readyAt - gameNow()) / 1000));
     return `<div class="queue-item"><span class="queue-icon">＋</span><div><b>${rules.units[item.unitType]?.label || item.unitType}</b><small>${armyTarget?.name || "جيش"} · ${left} ثانية</small></div></div>`;
   }).join("") : `<span class="empty-panel">لا توجد وحدات قيد التجهيز</span>`;
   const events = (game.history || []).slice(-5).reverse();
@@ -503,7 +517,7 @@ function renderCommandPanel() {
 function renderHint() {
   const army = game.armies.find((item) => item.id === game.selectedArmyId);
   $("gameHint").textContent = isMoving(army)
-    ? `${army.name} في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}. الوصول خلال ${Math.max(0, Math.ceil((army.movement.arrivalAt - Date.now()) / 1000))} ثانية.`
+    ? `${army.name} في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}. الوصول خلال ${Math.max(0, Math.ceil((army.movement.arrivalAt - gameNow()) / 1000))} ثانية.`
     : army?.owner === "player"
     ? `تم اختيار ${army.name}. الولايات المضيئة هي الوجهات المتاحة؛ اضغط واحدة منها ثم اضغط تحرك أو هجوم.`
     : "اضغط على راية جيشك أو على جيش من الشريط، ثم اختر ولاية مجاورة مضيئة للتحرك أو الاشتباك.";
@@ -520,7 +534,7 @@ function renderSelection() {
   const state = stateById(game.selectedState);
   if (army) {
     const destination = army.movement ? ` → ${stateById(army.movement.to)?.name || army.movement.to}` : (state && state.id !== army.stateId ? ` ← ${state.name}` : "");
-    const eta = army.movement ? ` · في الطريق — ${Math.max(0, Math.ceil((army.movement.arrivalAt - Date.now()) / 1000))}ث للوصول` : "";
+    const eta = army.movement ? ` · في الطريق — ${Math.max(0, Math.ceil((army.movement.arrivalAt - gameNow()) / 1000))}ث للوصول` : "";
     card.innerHTML = `<div class="selection-main"><span class="selection-icon ${army.owner === "ai" ? "enemy" : ""}">${weaponIcon(army)}</span><div><strong>${army.name}</strong><small>${stateById(army.stateId)?.name} · ${unitSummary(army)} · معنويات ${army.morale}%${destination}${eta}</small></div></div><button class="selection-clear" data-clear>إلغاء التحديد</button>`;
     card.querySelector("[data-clear]").onclick = () => { game.selectedArmyId = null; render(); };
     return;
@@ -541,7 +555,7 @@ function renderActions() {
   const destination = stateById(game.selectedState);
   if (army?.owner === "player") {
     if (isMoving(army)) {
-      dock.append(actionButton(`في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}`, "ghost", () => notify(`متبقي ${Math.max(0, Math.ceil((army.movement.arrivalAt - Date.now()) / 1000))} ثانية للوصول`)));
+      dock.append(actionButton(`في الطريق إلى ${stateById(army.movement.to)?.name || "الوجهة"}`, "ghost", () => notify(`متبقي ${Math.max(0, Math.ceil((army.movement.arrivalAt - gameNow()) / 1000))} ثانية للوصول`)));
       return;
     }
     const destinations = (rules.neighbors[army.stateId] || []).map((stateId) => stateById(stateId)).filter(Boolean);
@@ -618,7 +632,7 @@ function move() {
   if (isMoving(army)) return notify("الجيش في الطريق بالفعل");
   if (armyAt(destination, "ai")) return notify("يوجد خصم هنا — اضغط الهجوم");
   const seconds = movementSeconds(army.stateId, destination);
-  const startedAt = Date.now();
+  const startedAt = gameNow();
   army.movement = { from: army.stateId, to: destination, kind: "move", startedAt, arrivalAt: startedAt + seconds * 1000 };
   game.selectedState = destination;
   game.turn += 1;
@@ -635,7 +649,7 @@ function attack() {
   if (!army || !defenders.length || !(rules.neighbors[army.stateId] || []).includes(destination)) return notify("اختر ولاية مجاورة فيها خصم");
   if (isMoving(army)) return notify("الجيش في الطريق بالفعل");
   const seconds = movementSeconds(army.stateId, destination);
-  const startedAt = Date.now();
+  const startedAt = gameNow();
   army.movement = { from: army.stateId, to: destination, kind: "attack", startedAt, arrivalAt: startedAt + seconds * 1000 };
   game.turn += 1;
   logEvent(`${army.name} بدأ الهجوم على ${stateById(destination)?.name || destination} — الوصول خلال ${seconds}ث`, "battle");
@@ -679,7 +693,7 @@ function recruit(type) {
   game.resources.manpower -= spec.cost.manpower;
   game.resources.industry -= spec.cost.industry;
   game.buildQueue ||= [];
-  game.buildQueue.push({ armyId: army.id, unitType: type, readyAt: Date.now() + productionSeconds(type) * 1000 });
+  game.buildQueue.push({ armyId: army.id, unitType: type, readyAt: scheduleSeconds(productionSeconds(type)) });
   logEvent(`بدأ تجهيز ${spec.label} في ${army.name}`, "production");
   game.turn += 1;
   $("unitDialog").close();
