@@ -376,6 +376,20 @@ function weaponLabel(army) {
   if (army.units?.artillery) return "مدفعية";
   return "مشاة";
 }
+function weaponGraphic(army) {
+  const ink = army.owner === "player" ? "#14221b" : "#fff1e9";
+  const icon = svgEl("g", { class: "weapon-icon", fill: ink, stroke: ink });
+  if (army.units?.air) {
+    icon.append(svgEl("path", { d: "M-13 2L-2 0 2-12 5-12 5-1 14 2 14 5 5 5 5 13 2 13-2 5-13 5Z", stroke: "none" }));
+  } else if (army.units?.armor) {
+    icon.append(svgEl("rect", { x: -13, y: 1, width: 26, height: 9, rx: 2, stroke: "none" }), svgEl("path", { d: "M-7 1L-3-6H6L11 1Z", stroke: "none" }), svgEl("rect", { x: 4, y: -8, width: 13, height: 2, rx: 1, stroke: "none" }), svgEl("circle", { cx: -7, cy: 12, r: 3, stroke: "none" }), svgEl("circle", { cx: 7, cy: 12, r: 3, stroke: "none" }));
+  } else if (army.units?.artillery) {
+    icon.append(svgEl("circle", { cx: -5, cy: 7, r: 6, stroke: "none" }), svgEl("path", { d: "M-4 5L13-8 15-5 0 9Z", stroke: "none" }), svgEl("circle", { cx: 4, cy: 10, r: 3, stroke: "none" }));
+  } else {
+    icon.append(svgEl("circle", { cx: 0, cy: -8, r: 4, stroke: "none" }), svgEl("path", { d: "M-5-3L5-3 8 10 3 10 2 3 1 15-4 15-3 3-8 10-11 8Z", stroke: "none" }));
+  }
+  return icon;
+}
 function armyPoint(army, now = Date.now()) {
   const origin = geojson.features.find((feature) => featureStateId(feature) === army.stateId);
   if (!origin) return [0, 0];
@@ -425,8 +439,7 @@ function renderMap() {
       }
     }
     const group = svgEl("g", { class: `army-marker ${army.owner}${army.id === game.selectedArmyId ? " selected" : ""}${army.movement ? " moving" : ""}`, transform: `translate(${x},${y - 22})`, "data-army-id": army.id });
-    group.append(svgEl("circle", { r: 17 }), svgEl("text", { x: 0, y: 6, "text-anchor": "middle", class: "weapon-icon" }), svgEl("text", { x: 24, y: 4, class: "army-count" }));
-    group.querySelector(".weapon-icon").textContent = weaponIcon(army);
+    group.append(svgEl("circle", { r: 17 }), weaponGraphic(army), svgEl("text", { x: 24, y: 4, class: "army-count" }));
     group.querySelector(".army-count").textContent = totalUnits(army);
     const title = svgEl("title", {});
     title.textContent = army.movement ? `${army.name} — ${weaponLabel(army)} — في الطريق` : `${army.name} — ${weaponLabel(army)} — ${totalUnits(army)} وحدات`;

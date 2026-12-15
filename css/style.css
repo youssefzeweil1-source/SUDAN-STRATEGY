@@ -35,3 +35,20 @@
 .movement-route.ai{stroke:#d87870}
 @keyframes routeFlow{to{stroke-dashoffset:-16}}
 @keyframes armyPulse{50%{filter:drop-shadow(0 0 8px #f4d789)}}
+
+/* 2D operation layer: weapon markers and timed movement routes. */
+.fallback-map.fallback-visible{display:block;opacity:1;pointer-events:auto}
+.army-marker{transition:transform .22s ease;filter:drop-shadow(0 3px 3px #0008)}
+.army-marker.moving{animation:armyPulse 1.1s ease-in-out infinite}
+.army-marker>circle{r:17;stroke-width:2.5}
+.army-marker.player>circle{fill:#d4b46b;stroke:#fff0bd}
+.army-marker.ai>circle{fill:#bd7169;stroke:#ffe1d8}
+.army-marker.selected>circle{stroke:#fff;stroke-width:4}
+.weapon-icon{font-family:Arial,sans-serif;font-weight:700;pointer-events:none}
+.weapon-icon circle{fill:inherit;stroke:inherit;r:auto}
+.army-count{font:bold 10px Cairo,system-ui,sans-serif;fill:#edf7f0;paint-order:stroke;stroke:#14221b;stroke-width:3px;pointer-events:none}
+.movement-route{fill:none;stroke-width:3;stroke-dasharray:9 7;animation:routeFlow .75s linear infinite;opacity:.92;pointer-events:none}
+.movement-route.player{stroke:#f0d27d}
+.movement-route.ai{stroke:#d87870}
+@keyframes routeFlow{to{stroke-dashoffset:-16}}
+@keyframes armyPulse{50%{filter:drop-shadow(0 0 8px #f4d789)}}
